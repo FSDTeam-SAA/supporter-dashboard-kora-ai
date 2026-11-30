@@ -57,6 +57,9 @@ export const { handlers, auth, signIn, signOut } = NextAuth({
             throw new DashboardCredentialsError(mapAuthErrorCode(data?.message));
 
           // The Support workspace is only for active Supporter / Support Team Lead memberships.
+          // Invited staff still on a temporary password must activate (choose their own password) first.
+          if (data.data.mustChangePassword === true) throw new DashboardCredentialsError("activation_required");
+
           const contextResponse = await fetch(`${API}/support-experience/context`, {
             headers: { Authorization: `Bearer ${data.data.accessToken}` },
             cache: "no-store",
