@@ -65,6 +65,7 @@ export function AuthShell({ children }: { children: React.ReactNode }) {
 
 const errors: Record<string, string> = {
   mfa_required: "Enter a fresh code from your authenticator app.",
+  activation_required: "You are still using a temporary password. Activate your account by choosing your own password.",
   role_not_allowed:
     "An active Supporter or Support Team Lead membership is required. Contact your administrator.",
   wrong_password: "The password is incorrect.",
@@ -136,6 +137,10 @@ export function AuthPage({ mode }: { mode: AuthMode }) {
         });
         const code = out?.code || out?.error;
         if (code) {
+          if (code === "activation_required") {
+            router.push(`/activate?email=${encodeURIComponent(b.email)}&error=activation_required`);
+            return;
+          }
           if (code === "mfa_required") setMfa(true);
           throw new Error(errors[code] || errors.invalid_credentials);
         }
@@ -223,7 +228,7 @@ export function AuthPage({ mode }: { mode: AuthMode }) {
       </div>
       <h1>{title}</h1>
       <p>{description}</p>
-      {(error || (urlError && login)) && (
+      {(error || (urlError && (login || urlError === "activation_required"))) && (
         <div role="alert" className="nv-auth-error">
           {error || errors[urlError || ""] || errors.session_required}
         </div>
