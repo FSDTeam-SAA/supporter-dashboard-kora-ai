@@ -1,6 +1,7 @@
 "use client";
 // Support Overview — design p01.
 import { PageHead } from "@/components/novya/page-head";
+import { FitList } from "@/components/novya/fit";
 import { DataState } from "@/components/novya/ui";
 import { label } from "@/lib/format";
 import { firstName, greeting, time, useSupport, type SupportContext } from "@/lib/support";
@@ -129,7 +130,7 @@ export function OverviewPage() {
                 <Link href="/queue">Open queue</Link>
               </div>
               {d.priorityCases.length ? (
-                d.priorityCases.slice(0, 4).map((c) => {
+                <FitList noun="cases">{d.priorityCases.map((c) => {
                   const s = caseSignal(c);
                   return (
                     <Link key={c._id} href={`/workspace/support/cases/${c._id}`} className="sp-case-row">
@@ -142,7 +143,7 @@ export function OverviewPage() {
                       <em className={s.tone}>{s.action}</em>
                     </Link>
                   );
-                })
+                })}</FitList>
               ) : (
                 <p className="nv-caption" style={{ padding: "14px 0" }}>No open cases assigned to you.</p>
               )}
@@ -154,7 +155,7 @@ export function OverviewPage() {
                 <span>{conversations} conversations</span>
               </div>
               {queues.length ? (
-                queues.map((x) => (
+                <FitList noun="queues">{queues.map((x) => (
                   <div key={x._id} className="sp-queue-row">
                     <span className={`sp-dot ${x.slaRisk ? "green" : "amber"}`} />
                     <span>
@@ -163,7 +164,7 @@ export function OverviewPage() {
                     </span>
                     <em className={x.slaRisk ? "green" : "amber"}>{x.slaRisk ? `${x.slaRisk} SLA risk` : "Stable"}</em>
                   </div>
-                ))
+                ))}</FitList>
               ) : (
                 <p className="nv-caption">You are not a member of any queue yet.</p>
               )}

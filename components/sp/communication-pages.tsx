@@ -202,7 +202,7 @@ export function CalendarPage() {
         retry={() => q.refetch()}
       >
         <div
-          className="nv-grid"
+          className="nv-grid fit-grow nv-calendar-layout"
           style={{ gridTemplateColumns: "minmax(0,1fr) 250px" }}
         >
           <Card className="nv-calendar-panel">
@@ -322,7 +322,7 @@ export function CalendarPage() {
                 </div>
               </div>
             )}
-            <p className="nv-caption" style={{ marginTop: 15 }}>
+            <p className="nv-caption nv-calendar-tz">
               Times shown in {Intl.DateTimeFormat().resolvedOptions().timeZone}.
             </p>
           </Card>
@@ -548,7 +548,7 @@ export function InboxPage() {
           error={threads.error}
           retry={() => threads.refetch()}
         >
-          <div className="nv-inbox">
+          <div className="nv-inbox fit-grow">
             <section className="nv-thread-list">
               {threads.data
                 ?.filter((t) =>
@@ -667,7 +667,7 @@ export function InboxPage() {
           retry={() => email.refetch()}
         >
           <div
-            className="nv-inbox"
+            className="nv-inbox fit-grow"
             style={{ gridTemplateColumns: "280px minmax(0,1fr)" }}
           >
             <section className="nv-thread-list">

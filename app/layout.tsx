@@ -6,6 +6,8 @@ import "./support.css";
 import "./assistant.css";
 import "./learn.css";
 import "./ops.css";
+import "./fit.css";
+import "./overlays.css";
 import { Providers } from "@/components/providers";
 
 const inter = Inter({ subsets: ["latin"], variable: "--font-inter", display: "swap" });

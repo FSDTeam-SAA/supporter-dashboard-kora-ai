@@ -1,4 +1,5 @@
 "use client";
+import { FitList } from "@/components/novya/fit";
 import api from "@/lib/axios";
 import {
   Bold,
@@ -278,7 +279,7 @@ export function OfficePage({
               action={<span className="nv-caption">{rows.length} files</span>}
             >
               {view === "Grid" ? (
-                <div className="nv-file-grid">
+                <FitList className="nv-file-grid" noun="files">
                   {rows.map((d) => (
                     <div className="nv-file-card" key={d._id}>
                       <Link href={href(d)}>
@@ -294,7 +295,7 @@ export function OfficePage({
                       <More items={actions(d)} />
                     </div>
                   ))}
-                </div>
+                </FitList>
               ) : (
                 <Table headers={["File", "Type", "Status", "Modified", ""]}>
                   {rows.map((d) => (
@@ -834,7 +835,7 @@ function OfficeEditor({
               {text.trim() ? text.trim().split(/\s+/).length : 0} words
             </span>
           </div>
-          <div className="nv-editor-paper">
+          <div className="nv-editor-paper fit-grow">
             <h2 style={{ fontSize: 28, marginBottom: 20 }}>{doc.title}</h2>
             <textarea
               aria-label="Document content"

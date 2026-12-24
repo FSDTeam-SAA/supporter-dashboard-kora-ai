@@ -1,4 +1,5 @@
 "use client";
+import { FitList, RowStrip, TopbarBack, useTopbarHeading, FilterMenu } from "@/components/novya/fit";
 // Support Learn — design p21–p33 (Overview, Knowledge, Courses, Player, Quiz, Completion, My Progress, Help Center).
 import { useKora } from "@/components/novya/kora";
 import { Markdown } from "@/components/novya/markdown";
@@ -56,6 +57,8 @@ function useEnroll() {
 
 /* ---------------- layout bits ---------------- */
 function Hero({ title, description, eyebrow = "Learn", right, back }: { title: ReactNode; description: string; eyebrow?: string; right?: ReactNode; back?: ReactNode }) {
+  const moved = useTopbarHeading({ title, actions: right, backNode: back });
+  if (moved) return moved;
   return (
     <div className="sl-hero">
       <div>
@@ -158,21 +161,21 @@ function Overview() {
           <section className="sl-card">
             <h3>Knowledge updates</h3>
             <p className="sl-sub">Official guidance updated for your role</p>
-            <div className="sl-list">
-              {asArray<Article>(knowledge.data).slice(0, 3).map((a, i) => (
+            <FitList className="sl-list" noun="articles">
+              {asArray<Article>(knowledge.data).map((a, i) => (
                 <Link key={a._id} href={`/learn/knowledge/${a._id}`} className="sl-row">
                   <span><b>{a.title}</b><small>Updated {date(a.updatedAt || a.publishedAt)} · {a.category}</small></span>
                   <Pill>{["New", "Updated", "Verified"][i] || "Verified"}</Pill>
                 </Link>
               ))}
               {!asArray(knowledge.data).length && <p className="nv-caption">No published knowledge yet.</p>}
-            </div>
+            </FitList>
             <Link className="sl-more" href="/learn/knowledge">View all knowledge <ArrowRight size={12} /></Link>
           </section>
           <section className="sl-card">
             <h3>Recommended for you</h3>
             <p className="sl-sub">Based on your role and current goals</p>
-            <div className="sl-list">
+            <FitList className="sl-list" noun="courses">
               {recommended.map((c) => {
                 const a = byCourse.get(c._id);
                 return (
@@ -182,7 +185,7 @@ function Overview() {
                   </Link>
                 );
               })}
-            </div>
+            </FitList>
             <Link className="sl-more" href="/learn/courses">Browse all courses <ArrowRight size={12} /></Link>
           </section>
         </div>
@@ -209,19 +212,17 @@ function KnowledgeView() {
       <Hero title="Knowledge" description="Official NOVYA knowledge for every employee, filtered to your role." />
       <div className="sl-toolbar">
         <label className="sl-search"><Search size={13} /><input value={q} onChange={(e) => setQ(e.target.value)} placeholder="Search policies, products, processes or answers" /></label>
-        {["All", "Support", "Compliance", "Products & Plans"].map((c) => (
-          <button key={c} className={`sl-filter ${cat === c ? "on" : ""}`} onClick={() => setCat(c)}>{c === "Products & Plans" ? "Product" : c}</button>
-        ))}
+        <FilterMenu label="Category" value={cat} onChange={setCat} options={["All", "Support", "Compliance", "Products & Plans"].map((c) => [c, c === "Products & Plans" ? "Product" : c] as [string, string])} />
       </div>
       <DataState pending={k.isPending} error={k.error} retry={() => k.refetch()}>
         {q || cat !== "All" ? (
           <div className="sl-list">
-            {list.map((a) => (
+            <FitList noun="items">{list.map((a) => (
               <Link key={a._id} href={`/learn/knowledge/${a._id}`} className="sl-row">
                 <span><b>{a.title}</b><small>{a.category} · {a.summary}</small></span>
                 <ArrowRight size={13} />
               </Link>
-            ))}
+            ))}</FitList>
             {!list.length && <Empty title="No matching knowledge" description="Try another term." />}
           </div>
         ) : (
@@ -237,15 +238,15 @@ function KnowledgeView() {
             <div className="sl-grid-wide">
               <section className="sl-card">
                 <h3>Recently updated</h3>
-                <div className="sl-list">
-                  {all.slice(0, 4).map((a, i) => (
+                <FitList className="sl-list" noun="articles">
+                  {all.map((a, i) => (
                     <Link key={a._id} href={`/learn/knowledge/${a._id}`} className="sl-row">
                       <span><b>{a.title}</b><small>{a.category} · Updated {date(a.updatedAt || a.publishedAt)}</small></span>
-                      <Pill>{["Verified", "Required", "New", "Updated"][i]}</Pill>
+                      <Pill>{["Verified", "Required", "New", "Updated"][i] || "Verified"}</Pill>
                     </Link>
                   ))}
                   {!all.length && <p className="nv-caption">No published knowledge yet.</p>}
-                </div>
+                </FitList>
               </section>
               <section className="sl-card">
                 <h3>For your role</h3>
@@ -255,11 +256,11 @@ function KnowledgeView() {
                 <Bar value={all.length ? 92 : 0} tone="green" />
                 <p className="sl-sub green">{all.length ? "92% reviewed and current" : "—"}</p>
                 <div className="sl-eyebrow" style={{ marginTop: 16 }}>Popular topics</div>
-                <div className="sl-list compact">
+                <FitList className="sl-list compact" noun="topics">
                   {["Billing & plans", "Case escalation", "Case handover", "SLA rules"].map((t) => (
                     <button key={t} className="sl-row" onClick={() => setQ(t.split(" ")[0])}><span><b>{t}</b></span><ArrowRight size={11} /></button>
                   ))}
-                </div>
+                </FitList>
               </section>
             </div>
           </>
@@ -350,7 +351,7 @@ function CoursesView() {
     list.length > 0 && (
       <>
         <div className="sl-section-head"><h3>{title}</h3>{extra}</div>
-        <div className="sl-grid-2 tight">{list.map((c) => <CourseCard key={c._id} c={c} a={byCourse.get(c._id)} onOpen={() => router.push(`/learn/courses/${c._id}`)} />)}</div>
+        <FitList className="sl-grid-2 tight" noun="courses">{list.map((c) => <CourseCard key={c._id} c={c} a={byCourse.get(c._id)} onOpen={() => router.push(`/learn/courses/${c._id}`)} />)}</FitList>
       </>
     );
   return (
@@ -358,7 +359,7 @@ function CoursesView() {
       <Hero title="Courses" description="Required, recommended and optional learning for your role." />
       <div className="sl-toolbar">
         <label className="sl-search"><Search size={13} /><input value={q} onChange={(e) => setQ(e.target.value)} placeholder="Search courses, topics or skills" /></label>
-        {["All", "Required", "In progress", "Completed"].map((x) => <button key={x} className={`sl-filter ${f === x ? "on" : ""}`} onClick={() => setF(x)}>{x}</button>)}
+        <FilterMenu value={f} onChange={setF} options={(["All", "Required", "In progress", "Completed"] as const).map((x) => [x, x] as [string, string])} />
       </div>
       <DataState pending={courses.isPending} error={courses.error} retry={() => courses.refetch()}>
         {(f === "All" || f === "Required") && section("Required for you", required, <span className="sl-sub amber">{required.filter((c) => isSoon(byCourse.get(c._id)?.dueAt)).length} course due soon</span>)}
@@ -483,7 +484,7 @@ function Player({ id }: { id: string }) {
     <DataState pending={course.isPending} error={course.error} retry={() => course.refetch()}>
       {c && lesson && a && (
         <div className="sl-page">
-          <Link className="sl-back" href={`/learn/courses/${id}`}><ArrowLeft size={12} /> Back to course</Link>
+          <TopbarBack><Link className="sl-back" href={`/learn/courses/${id}`}><ArrowLeft size={12} /> Back to course</Link></TopbarBack>
           <h1 className="sl-lesson-title">{String(idx + 1).padStart(2, "0")} · {lesson.title}</h1>
           <p className="sl-sub">{c.title}</p>
           <div className="sl-grid-wide">
@@ -673,12 +674,12 @@ function ProgressView() {
         <section className="sl-card">
           <h3>Current learning</h3>
           <div className="sl-list">
-            {active.map((a) => (
+            <FitList noun="items">{active.map((a) => (
               <Link key={a._id} href={`/learn/courses/${a.course_id._id}`} className="sl-row sl-progress-row">
                 <span><b>{a.course_id.title}</b><small>{a.dueAt ? `Due ${due(a.dueAt)}` : category(a.course_id)}</small></span>
                 <span className="sl-progress-cell"><em className={a.required ? "amber" : ""}>{pct(a)}%</em><Bar value={pct(a)} tone={a.required ? "amber" : ""} /></span>
               </Link>
-            ))}
+            ))}</FitList>
             {!active.length && <p className="nv-caption">Nothing in progress.</p>}
           </div>
         </section>
@@ -693,18 +694,18 @@ function ProgressView() {
         <section className="sl-card">
           <h3>Recent completions</h3>
           <div className="sl-list">
-            {done.map((a) => (
+            <FitList noun="items">{done.map((a) => (
               <div key={a._id} className="sl-row"><span><b>{a.course_id.title}</b></span><small>{date(a.completedAt)}</small><Pill tone={a.certificate_id ? "green" : ""}>{a.certificate_id ? "Certificate" : "Completed"}</Pill></div>
-            ))}
+            ))}</FitList>
             {!done.length && <p className="nv-caption">No completed courses yet.</p>}
           </div>
         </section>
         <section className="sl-card">
           <div className="sl-card-row"><h3>Certificates</h3><span className="sl-sub green">{certs.filter((c) => c.state === "valid").length} active</span></div>
           <div className="sl-list">
-            {certs.map((c) => (
+            <FitList noun="items">{certs.map((c) => (
               <div key={c._id} className="sl-row"><Check size={12} /><span><b>{courseTitle(c.courseKey)}</b><small>{c.expiresAt ? `Valid to ${new Date(c.expiresAt).toLocaleDateString("en-US", { month: "short", year: "numeric" })}` : "No expiry"}</small></span><Pill tone={c.state === "valid" ? "green" : "amber"}>{label(c.state)}</Pill></div>
-            ))}
+            ))}</FitList>
             {!certs.length && <p className="nv-caption">No certificates yet.</p>}
           </div>
         </section>
@@ -750,18 +751,17 @@ function HelpOverview() {
   const kora = useKora();
   return (
     <div className="sl-page">
-      <div className="sl-hero"><div><h1>Help Center</h1><p>Search public knowledge and turn resolved support insights into reviewed drafts.</p></div>
-        <HelpTabs active="overview" action={<Button onClick={() => router.push("/learn/help/articles?status=published")}><ExternalLink size={12} /> Open public preview</Button>} /></div>
+      <Hero eyebrow="Help Center" title="Help Center" description="Search public knowledge and turn resolved support insights into reviewed drafts." right={<HelpTabs active="overview" action={<Button onClick={() => router.push("/learn/help/articles?status=published")}><ExternalLink size={12} /> Open public preview</Button>} />} />
       <DataState pending={h.isPending} error={h.error} retry={() => h.refetch()}>
         <div className="sl-help-grid">
           <aside className="sl-card">
             <h3>Browse topics</h3>
             <p className="sl-sub">Public documentation structure</p>
-            <div className="sl-list compact">
+            <FitList className="sl-list compact" noun="topics">
               {asArray<{ name: string; count: number }>(h.data?.topics).map((t) => (
                 <Link key={t.name} href={`/learn/help/articles?q=${encodeURIComponent(t.name)}`} className="sl-row boxed"><span><b>{t.name}</b></span><small>{t.count}</small></Link>
               ))}
-            </div>
+            </FitList>
             <div className="sl-eyebrow" style={{ marginTop: 22 }}>Quick links</div>
             <div className="sl-quick">{["Setup guide", "Best practices", "Frequently asked questions", "Release notes"].map((x) => <Link key={x} href={`/learn/help/articles?q=${encodeURIComponent(x.split(" ")[0])}`}>{x} ›</Link>)}</div>
           </aside>
@@ -776,7 +776,7 @@ function HelpOverview() {
             </section>
             <section className="sl-card">
               <div className="sl-card-row"><div><h3>Popular guides</h3><p className="sl-sub">Most useful answers for active customer conversations</p></div><Link className="sl-more" href="/learn/help/articles">View all guides <ArrowRight size={11} /></Link></div>
-              <div className="sl-guides">
+              <RowStrip className="sl-guides" minWidth={200} noun="guides">
                 {asArray<HelpArticle>(h.data?.popular).map((g, i) => (
                   <Link key={g._id} href={`/learn/help/articles/${g._id}/edit`} className="sl-guide">
                     <small>{String(i + 1).padStart(2, "0")}</small>
@@ -787,7 +787,7 @@ function HelpOverview() {
                   </Link>
                 ))}
                 {!asArray(h.data?.popular).length && <p className="nv-caption">No published guides yet.</p>}
-              </div>
+              </RowStrip>
             </section>
             <section className="sl-card">
               <h3>Explore by format</h3>
@@ -814,8 +814,7 @@ function HelpArticles({ q0, status0 }: { q0: string; status0: string }) {
   const s = h.data?.stats;
   return (
     <div className="sl-page">
-      <div className="sl-hero"><div><h1>Help Center Articles</h1><p>Review public guides and manage support-created article drafts.</p></div>
-        <HelpTabs active="articles" action={<Button onClick={() => setCreate(true)}><Plus size={12} /> New draft</Button>} /></div>
+      <Hero eyebrow="Help Center" title="Help Center Articles" description="Review public guides and manage support-created article drafts." right={<HelpTabs active="articles" action={<Button onClick={() => setCreate(true)}><Plus size={12} /> New draft</Button>} />} />
       <div className="sl-strip">
         <span>Published <b>{s?.published ?? "–"}</b></span><span>Drafts <b>{s?.drafts ?? "–"}</b></span><span>Needs review <b className="amber">{s?.review ?? "–"}</b></span><span>Open gaps <b className="amber">{s?.gaps ?? "–"}</b></span>
       </div>
@@ -832,7 +831,7 @@ function HelpArticles({ q0, status0 }: { q0: string; status0: string }) {
         <DataState pending={h.isPending} error={h.error} retry={() => h.refetch()}>
           <div className="sl-table">
             <div className="sl-thead"><span>Title</span><span>Category</span><span>Status</span><span>Updated</span><span>Owner</span></div>
-            {asArray<HelpArticle>(h.data?.items).map((a) => (
+            <FitList noun="items">{asArray<HelpArticle>(h.data?.items).map((a) => (
               <Link key={a._id} href={`/learn/help/articles/${a._id}/edit`} className="sl-trow">
                 <span><b>{a.title}</b><small>{a.summary}</small></span>
                 <span>{a.category}</span>
@@ -840,7 +839,7 @@ function HelpArticles({ q0, status0 }: { q0: string; status0: string }) {
                 <span>{date(a.updatedAt)}</span>
                 <span>{typeof a.author_id === "object" ? a.author_id?.name : ""}</span>
               </Link>
-            ))}
+            ))}</FitList>
             {!asArray(h.data?.items).length && <Empty title="No articles" description="Create a draft from a support insight." />}
           </div>
         </DataState>
@@ -860,13 +859,18 @@ function ArticleEditor({ id }: { id: string }) {
     <DataState pending={a.isPending} error={a.error} retry={() => a.refetch()}>
       {d && (
         <div className="sl-page">
-          <Link className="sl-back" href="/learn/help/articles"><ArrowLeft size={12} /> Articles</Link>
-          <div className="sl-hero"><div><h1>{editable ? "Edit article" : "Article"}</h1><p>{label(d.status)} · Version {d.version || 1} · {date(d.updatedAt)}</p></div>
-            <div className="sl-tags">
-              <Button onClick={() => kora.openChat()}><Sparkles size={12} /> Ask Kora</Button>
-              {d.status === "draft" && <Button primary onClick={() => m.mutate({ path: `/help/articles/${id}/submit` }, { onSuccess: () => toast.success("Submitted for editorial review") })}>Submit for review</Button>}
-            </div>
-          </div>
+          <Hero
+            eyebrow="Help Center"
+            back={<Link className="sl-back" href="/learn/help/articles"><ArrowLeft size={12} /> Articles</Link>}
+            title={editable ? "Edit article" : "Article"}
+            description={`${label(d.status)} · Version ${d.version || 1} · ${date(d.updatedAt)}`}
+            right={
+              <div className="sl-tags">
+                <Button onClick={() => kora.openChat()}><Sparkles size={12} /> Ask Kora</Button>
+                {d.status === "draft" && <Button primary onClick={() => m.mutate({ path: `/help/articles/${id}/submit` }, { onSuccess: () => toast.success("Submitted for editorial review") })}>Submit for review</Button>}
+              </div>
+            }
+          />
           <form
             key={d.version}
             className="sl-grid-wide"
@@ -909,8 +913,7 @@ function GapsView() {
   const statusText = (x: Gap) => ({ new: "New gap", triaged: "Needs update", planned: "Draft suggested", rejected: "Rejected", draft_linked: "Draft linked", resolved: "Resolved" } as Record<string, string>)[x.triage] || label(x.triage);
   return (
     <div className="sl-page">
-      <div className="sl-hero"><div><h1>Feedback &amp; Gaps</h1><p>Turn failed searches and repeated support cases into reviewed public knowledge.</p></div>
-        <HelpTabs active="gaps" action={<Button onClick={() => setDraft(null)}><Plus size={12} /> Create draft</Button>} /></div>
+      <Hero eyebrow="Help Center" title="Feedback & Gaps" description="Turn failed searches and repeated support cases into reviewed public knowledge." right={<HelpTabs active="gaps" action={<Button onClick={() => setDraft(null)}><Plus size={12} /> Create draft</Button>} />} />
       <div className="sl-strip">
         <span>Search gaps <b>{s?.searchGaps ?? "–"}</b></span><span>Negative feedback <b>{s?.negativeFeedback ?? "–"}</b></span><span>Missing coverage <b className="amber">{s?.missingCoverage ?? "–"}</b></span><span>Suggested updates <b className="amber">{s?.suggestedUpdates ?? "–"}</b></span>
       </div>
@@ -920,7 +923,7 @@ function GapsView() {
             <div className="sl-card-row"><div><h3>Knowledge gap queue</h3><p className="sl-sub">Ranked by customer impact and repeated failed searches</p></div><span className="sl-pill">All sources · Highest impact <ChevronDown size={10} /></span></div>
             <div className="sl-table">
               <div className="sl-thead gaps"><span>Query &amp; topic</span><span>Source</span><span>Impact</span><span>Status</span><span /></div>
-              {asArray<Gap>(g.data?.items).map((x) => (
+              <FitList noun="items">{asArray<Gap>(g.data?.items).map((x) => (
                 <div key={x._id} className="sl-trow gaps">
                   <span><b>{x.query}</b><small>{x.category}</small></span>
                   <span>{label(x.source)}</span>
@@ -931,7 +934,7 @@ function GapsView() {
                     {x.triage === "new" && <button onClick={() => m.mutate({ path: `/help/gaps/${x._id}`, method: "patch", body: { triage: "triaged" } })} title="Triage"><Check size={12} /></button>}
                   </span>
                 </div>
-              ))}
+              ))}</FitList>
               {!asArray(g.data?.items).length && <Empty title="No open gaps" description="Failed searches and repeated questions appear here." />}
             </div>
             <p className="sl-sub" style={{ marginTop: 12 }}>{asArray(g.data?.items).length} open gaps · {asArray<Gap>(g.data?.items).filter((x) => x.article_id).length} already have drafts</p>

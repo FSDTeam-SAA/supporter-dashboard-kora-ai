@@ -1,4 +1,5 @@
 "use client";
+import { FitList, TopbarBack, useTopbarHeading } from "@/components/novya/fit";
 // Support Team Lead — design p98–p116.
 import { CreateTask } from "@/components/pages/work";
 import { useKora } from "@/components/novya/kora";
@@ -19,6 +20,8 @@ const initials = (n: string) => n.split(" ").map((x) => x[0]).join("").slice(0, 
 type Member = { _id: string; user_id: string; name: string; email?: string; title?: string; status?: string; activeCases: number; resolved90: number; openTasks: number; quality: number; sla: number; capacity: number; creditLimit: number };
 
 function Head({ title, description, actions, crumb }: { title: string; description: string; actions?: ReactNode; crumb?: ReactNode }) {
+  const moved = useTopbarHeading({ title, actions, backNode: crumb });
+  if (moved) return moved;
   return <div className="sa-head"><div>{crumb}<h1>{title}</h1><p>{description}</p></div><div className="sw-actions">{actions}</div></div>;
 }
 function Plus2({ href }: { href: string }) {
@@ -49,9 +52,9 @@ function TeamOverview() {
                 <div className="sw-row-between"><h3 className="sw-h3">Team attention</h3><span className="sw-sub">{d.attention.length} items need review</span></div>
                 <div className="sl-table">
                   <div className="sl-thead st-att"><span>Supporter / Case</span><span>Queue state</span><span>Supporter</span><span>Priority</span><span>Status</span></div>
-                  {d.attention.map((a) => (
+                  <FitList noun="items">{d.attention.map((a) => (
                     <Link key={S(a._id)} href={`/workspace/support/cases/${a._id}`} className="sl-trow st-att"><span className="sh-user"><span className="sw-avatar small">{initials(S(a.title))}</span><span><b>{S(a.title)}</b><small>{S(a.sub)}</small></span></span><span>{label(S(a.status))}</span><span>{S(a.owner)}</span><span>{label(S(a.priority))}</span><span><span className={`sw-pill ${a.priority === "urgent" ? "amber" : "green"}`}>{a.priority === "urgent" ? "Urgent" : "Active"}</span></span></Link>
-                  ))}
+                  ))}</FitList>
                   {!d.attention.length && <Empty title="All clear" description="No open cases need attention." />}
                 </div>
               </section>
@@ -93,14 +96,14 @@ function TeamPreferences() {
           <h3 className="sw-h3">Support Team Preferences</h3><p className="sw-sub">SLA alerts, queue thresholds, case escalation and shift coverage defaults.</p>
           <div className="sl-table">
             <div className="sl-thead st-pref"><span>Setting</span><span>Current</span><span>Auto</span><span>Ask</span><span>Off</span></div>
-            {PREFS.map(([k, l]) => {
+            <FitList noun="settings">{PREFS.map(([k, l]) => {
               const v = p.data?.[k] || "current";
               return (
                 <div key={k} className="sl-trow st-pref"><span><b>{l}</b><small>Immediate</small></span>
                   {["current", "auto", "ask", "off"].map((opt) => <span key={opt}><button className={`st-radio ${v === opt ? "on" : ""}`} onClick={() => set(k, opt)} aria-label={`${l} ${opt}`} /></span>)}
                 </div>
               );
-            })}
+            })}</FitList>
           </div>
           <p className="st-note">Team preferences never override Admin permissions or approval rules.</p>
         </section>
@@ -137,14 +140,14 @@ function TeamTasks() {
         <DataState pending={w.isPending} error={w.error} retry={() => w.refetch()}>
           <div className="st-week">
             <div className="st-week-head"><span>Team member</span>{Array.from({ length: 7 }, (_, i) => <span key={i}>{start ? new Date(start.getTime() + i * 86400000).toLocaleDateString("en-US", { weekday: "short", day: "numeric" }) : ""}</span>)}</div>
-            {asArray<Week["members"][number]>(w.data?.members).map((m) => (
+            <FitList className="st-week-body" noun="members">{asArray<Week["members"][number]>(w.data?.members).map((m) => (
               <div key={m.user_id} className="st-week-row">
                 <span className="sh-user"><span className="sw-avatar small">{initials(m.name)}</span><span><b>{m.name}</b><small>{m.title}</small></span></span>
                 {m.days.map((d, i) => (
                   <Link key={i} href={`/team/tasks/day/${m.user_id}/${new Date(d.date).toISOString().slice(0, 10)}`} className={`st-cell ${d.overdue ? "risk" : ""}`}><b>{d.total}</b><small>{d.total ? (d.overdue ? "Overdue" : d.open ? "In progress" : "Done") : "No tasks"}</small></Link>
                 ))}
               </div>
-            ))}
+            ))}</FitList>
           </div>
         </DataState>
       </section>
@@ -196,9 +199,9 @@ function Supporters() {
         <DataState pending={ms.isPending} error={ms.error} retry={() => ms.refetch()}>
           <div className="sl-table">
             <div className="sl-thead st-sup"><span>Supporter</span><span>Role</span><span>Capacity</span><span>Active cases</span><span>Quality</span><span>SLA</span><span>Credit limit</span><span>Status</span></div>
-            {list.map((m) => (
+            <FitList noun="items">{list.map((m) => (
               <Link key={m._id} href={`/team/supporters/${m.user_id}`} className="sl-trow st-sup"><span className="sh-user"><span className="sw-avatar small">{initials(m.name)}</span><span><b>{m.name}</b><small>{m.email}</small></span></span><span>{S(m.title).split("·")[1]?.trim() || m.title}</span><span className="st-capcell"><Bar v={m.capacity} /><small>{m.capacity}%</small></span><span>{m.activeCases}</span><span>{m.quality}%</span><span>{m.sla}%</span><span>Up to €{m.creditLimit}</span><span><span className={`sw-pill ${m.capacity >= 100 ? "amber" : "green"}`}>{m.capacity >= 100 ? "At capacity" : label(m.status || "active")}</span></span></Link>
-            ))}
+            ))}</FitList>
             {!list.length && <Empty title="No direct reports" description="Supporters whose manager is you appear here." />}
           </div>
         </DataState>
@@ -217,7 +220,7 @@ function SupporterRecord({ id, tab }: { id: string; tab: string }) {
     <DataState pending={r.isPending} error={r.error} retry={() => r.refetch()}>
       {d && (
         <div className="sa-page">
-          <Link href="/team/supporters" className="sl-back"><ArrowLeft size={12} /> Back to supporters</Link>
+          <TopbarBack><Link href="/team/supporters" className="sl-back"><ArrowLeft size={12} /> Back to supporters</Link></TopbarBack>
           <section className="sa-panel st-profile">
             <span className="sw-avatar big">{initials(d.name)}</span>
             <span><b>{d.name} <span className="sw-pill green">{label(d.status || "active")}</span></b><small>{d.title} · Employee ID {d.member_code}</small></span>
@@ -231,7 +234,7 @@ function SupporterRecord({ id, tab }: { id: string; tab: string }) {
               <section className="sa-panel"><h3 className="sw-h3">Supporter performance &amp; coaching</h3><p className="sw-sub">Service quality, coaching signals and assigned case workload</p>
                 <div className="sa-stats four">{[["Active cases", d.activeCases], ["Quality", `${d.quality}%`], ["SLA & quality", `${d.sla}% · ${d.quality}`], ["Resolved · 90 days", d.resolved90]].map(([l, n]) => <div key={S(l)} className="sa-stat"><small className="sw-cap">{S(l)}</small><b>{S(n)}</b></div>)}</div>
                 <h4 className="sl-h4">Assigned case workload</h4>
-                <div className="sw-tasks">{d.cases.slice(0, 5).map((c) => <Link key={S(c._id)} href={`/workspace/support/cases/${c._id}`} className="sw-task"><span className="sw-avatar small">{initials(S(c.subjectName || c.title))}</span><span className="sw-task-main"><b>{S(c.subjectName) || S(c.title)}</b><small>{S(c.title)}</small></span><span>{label(S(c.status))}</span><span className={`sw-pill ${c.priority === "urgent" ? "amber" : ""}`}>{label(S(c.priority))}</span></Link>)}</div>
+                <FitList className="sw-tasks" noun="cases">{d.cases.map((c) => <Link key={S(c._id)} href={`/workspace/support/cases/${c._id}`} className="sw-task"><span className="sw-avatar small">{initials(S(c.subjectName || c.title))}</span><span className="sw-task-main"><b>{S(c.subjectName) || S(c.title)}</b><small>{S(c.title)}</small></span><span>{label(S(c.status))}</span><span className={`sw-pill ${c.priority === "urgent" ? "amber" : ""}`}>{label(S(c.priority))}</span></Link>)}</FitList>
               </section>
               <aside className="sa-panel"><h3 className="sw-h3">Supporter operating profile</h3><p className="sw-sub">Leadership view; private chats, Brain and quiz answers stay private.</p>
                 <div className="sw-kv"><div><span>Active tasks</span><b>{d.openTasks}</b></div><div><span>Case capacity</span><b>{d.capacity}% allocated</b></div><div><span>Credit limit</span><b>Up to €{d.creditLimit}</b></div></div>
@@ -243,7 +246,7 @@ function SupporterRecord({ id, tab }: { id: string; tab: string }) {
           {tab === "cases" && (
             <section className="sa-panel"><h3 className="sw-h3">Assigned Cases</h3><p className="sw-sub">{d.cases.length} active assignments · sorted by next action</p>
               <div className="sl-table"><div className="sl-thead st-cases"><span>Case</span><span>Status</span><span>Priority</span><span>Next step</span></div>
-                {d.cases.map((c) => <Link key={S(c._id)} href={`/workspace/support/cases/${c._id}`} className="sl-trow st-cases"><span><b>{S(c.subjectName) || S(c.title)}</b><small>{S(c.case_code)} · {S(c.title)}</small></span><span>{label(S(c.status))}</span><span>{label(S(c.priority))}</span><span>{c.nextActionAt ? date(S(c.nextActionAt)) : "—"}</span></Link>)}
+                <FitList noun="cases">{d.cases.map((c) => <Link key={S(c._id)} href={`/workspace/support/cases/${c._id}`} className="sl-trow st-cases"><span><b>{S(c.subjectName) || S(c.title)}</b><small>{S(c.case_code)} · {S(c.title)}</small></span><span>{label(S(c.status))}</span><span>{label(S(c.priority))}</span><span>{c.nextActionAt ? date(S(c.nextActionAt)) : "—"}</span></Link>)}</FitList>
               </div>
             </section>
           )}
@@ -286,10 +289,10 @@ function QueueAssignments() {
         <DataState pending={d.isPending} error={d.error} retry={() => d.refetch()}>
           <div className="sl-table">
             <div className="sl-thead st-qa"><span>Case</span><span>Source</span><span>Status</span><span>Last update</span><span>Assigned supporter</span></div>
-            {rows.map((r) => (
+            <FitList noun="items">{rows.map((r) => (
               <div key={r.kind + r._id} className="sl-trow st-qa"><span className="sh-user"><span className="sw-avatar small">{initials(r.name || "?")}</span><span><b>{r.name}</b><small>{r.email}</small></span></span><span>{r.source}</span><span><span className="sw-pill">{label(r.status)}</span></span><span>{date(r.at)} · {time(r.at)}</span>
                 <span><select className="sl-select" value="" onChange={(e) => e.target.value && m.mutate({ path: "/team/assign", body: { kind: r.kind, id: r._id, owner_id: e.target.value, reason: "Teamleader rebalance" } }, { onSuccess: () => toast.success("Reassigned — SLA unchanged") })}><option value="">{r.owner || "Unassigned"}</option>{asArray<{ user_id: string; name: string }>(d.data?.members).map((p) => <option key={p.user_id} value={p.user_id}>{p.name}</option>)}</select></span></div>
-            ))}
+            ))}</FitList>
             {!rows.length && <Empty title="Nothing to assign" description="Open queue items and cases appear here." />}
           </div>
         </DataState>
@@ -305,7 +308,7 @@ function TeamCases() {
     <div className="sa-page">
       <Head title="Team Cases" description="View and coach every Case across your assigned support team." actions={<Plus2 href="/team/tasks/new" />} />
       <DataState pending={d.isPending} error={d.error} retry={() => d.refetch()}>
-        <div className="st-board">
+        <div className="st-board fit-grow">
           {cols.map(([l, st]) => {
             const list = cases.filter((c) => st.includes(S(c.status)));
             return (
@@ -331,7 +334,7 @@ function Portfolios() {
         <DataState pending={d.isPending} error={d.error} retry={() => d.refetch()}>
           <div className="sl-table">
             <div className="sl-thead st-port"><span>Salespartner</span><span>Primary supporter</span><span>Customers</span><span>Capacity</span><span>Monthly bonus</span><span>Status</span></div>
-            {asArray<Portfolio>(d.data?.items).map((p) => <Link key={p._id} href={`/team/portfolios/${p._id}`} className="sl-trow st-port"><span><b>{p.partnerName}</b><small>{p.partnerRole}</small></span><span><b>{nameOf(p.primary_id)}</b><small>Primary owner</small></span><span>{p.customers}</span><span>{Math.round((p.customers / Math.max(1, p.capacity)) * 100)}%</span><span>€{p.customers * p.bonusPerCustomer}</span><span className={p.status === "healthy" ? "green" : "amber"}>{label(p.status)}</span></Link>)}
+            <FitList noun="portfolios">{asArray<Portfolio>(d.data?.items).map((p) => <Link key={p._id} href={`/team/portfolios/${p._id}`} className="sl-trow st-port"><span><b>{p.partnerName}</b><small>{p.partnerRole}</small></span><span><b>{nameOf(p.primary_id)}</b><small>Primary owner</small></span><span>{p.customers}</span><span>{Math.round((p.customers / Math.max(1, p.capacity)) * 100)}%</span><span>€{p.customers * p.bonusPerCustomer}</span><span className={p.status === "healthy" ? "green" : "amber"}>{label(p.status)}</span></Link>)}</FitList>
             {!asArray(d.data?.items).length && <Empty title="No portfolios yet" description="Assign a Salespartner portfolio to a supporter." action={<Button href="/team/portfolios/new">Assign portfolio</Button>} />}
           </div>
           <div className="sh-strip" style={{ marginTop: 16 }}><div><small>Active customers</small><b>{d.data?.stats.customers ?? 0}</b></div><div><small>Monthly support bonus</small><b>€{d.data?.stats.bonus ?? 0}</b></div><div><small>Cases / supporter</small><b>{d.data?.stats.perSupporter ?? 0}</b></div><div><small>Capacity review</small><b>{d.data?.stats.review ?? 0}</b></div></div>
@@ -347,7 +350,7 @@ function PortfolioDetail({ id }: { id: string }) {
     <DataState pending={p.isPending} error={p.error} retry={() => p.refetch()}>
       {d && (
         <div className="sa-page">
-          <Link href="/team/portfolios" className="sl-back"><ArrowLeft size={12} /> Back to portfolios</Link>
+          <TopbarBack><Link href="/team/portfolios" className="sl-back"><ArrowLeft size={12} /> Back to portfolios</Link></TopbarBack>
           <section className="sa-panel st-profile"><span><b>{d.name}</b><small>{d.customers} active customers · €{d.customers * d.bonusPerCustomer} monthly support bonus</small></span><span><small className="sw-cap">Assigned supporter</small><b>{nameOf(d.primary_id)}</b></span><span><small className="sw-cap">Salespartner</small><b>{d.partnerName} · {d.partnerRole}</b></span><span><small className="sw-cap">Customer capacity</small><b>{d.customers} of {d.capacity} · {Math.round((d.customers / d.capacity) * 100)}%</b></span></section>
           <div className="sa-split">
             <section className="sa-panel"><h3 className="sw-h3">Portfolio overview</h3>
@@ -373,7 +376,7 @@ function NewPortfolio() {
   const steps = ["Salespartner", "Customers", "Supporter", "Review"];
   return (
     <div className="sa-page">
-      <Link href="/team/portfolios" className="sl-back"><ArrowLeft size={12} /> Back to portfolios</Link>
+      <TopbarBack><Link href="/team/portfolios" className="sl-back"><ArrowLeft size={12} /> Back to portfolios</Link></TopbarBack>
       <div className="sw-stepper">{steps.map((s, i) => <span key={s} className={i === 0 ? "on" : ""}><i />{s}</span>)}</div>
       <form className="sa-split" onSubmit={async (e) => { e.preventDefault(); const f = Object.fromEntries(new FormData(e.currentTarget)); const p = await m.mutateAsync({ path: "/team/portfolios", body: f }); toast.success("Portfolio assigned"); router.push(`/team/portfolios/${p._id}`); }}>
         <section className="sa-panel"><h3 className="sw-h3">Configure partner portfolio</h3><p className="sw-sub">Review the partner, customer scope and supporter capacity before assigning.</p>
@@ -403,7 +406,7 @@ function Performance() {
             <section className="sa-panel">
               <div className="sw-row-between"><div><h3 className="sw-h3">Team performance trend</h3><p className="sw-sub">SLA, resolution quality and active workload compared with the team target.</p></div></div>
               <div className="sa-stats four">{[["Team quality", `${d.stats.quality}%`], ["Resolved · 90 days", d.stats.resolved], ["Target attainment", `${d.stats.target}%`], ["Capacity health", `${d.stats.capacity}%`]].map(([l, n]) => <div key={S(l)} className="sa-stat"><small className="sw-cap">{S(l)}</small><b>{S(n)}</b></div>)}</div>
-              <svg viewBox="0 0 600 140" className="sh-spark tall" preserveAspectRatio="none"><polyline fill="none" stroke="#e7ebf5" strokeWidth="2" points={d.trend.map((v, i) => `${(i / 11) * 600},${140 - (v.actual - 70) * 4}`).join(" ")} /><polyline fill="none" stroke="#7d86a0" strokeDasharray="4 4" strokeWidth="1.5" points={d.trend.map((v, i) => `${(i / 11) * 600},${140 - (v.target - 70) * 4}`).join(" ")} /></svg>
+              <svg viewBox="0 0 600 140" className="sh-spark tall" preserveAspectRatio="none"><polyline fill="none" stroke="#e7ebf5" strokeWidth="2" points={d.trend.map((v, i) => `${(i / Math.max(1, d.trend.length - 1)) * 600},${140 - (v.actual - 70) * 4}`).join(" ")} /><polyline fill="none" stroke="#7d86a0" strokeDasharray="4 4" strokeWidth="1.5" points={d.trend.map((v, i) => `${(i / Math.max(1, d.trend.length - 1)) * 600},${140 - (v.target - 70) * 4}`).join(" ")} /></svg>
             </section>
             <section className="sa-panel"><h3 className="sw-h3">Coaching priorities</h3><p className="sw-sub">Signals that should shape the next coaching sessions.</p>
               <div className="st-grid3">{d.people.map((x) => <div key={x.name} className="st-meter"><span>{x.name}</span><em>{x.sla}% · {x.quality}</em><Bar v={x.quality} tone={x.quality >= 90 ? "green" : "amber"} /></div>)}</div>
@@ -427,10 +430,10 @@ function Credits() {
         <DataState pending={c.isPending} error={c.error} retry={() => c.refetch()}>
           <div className="sl-table">
             <div className="sl-thead st-cred"><span>Supporter</span><span>Request type</span><span>Eligible limit</span><span>Requested</span><span>Customer</span><span>Status</span><span /></div>
-            {asArray<Doc>(c.data?.items).map((x) => (
+            <FitList noun="items">{asArray<Doc>(c.data?.items).map((x) => (
               <div key={S(x._id)} className="sl-trow st-cred"><span className="sh-user"><span className="sw-avatar small">{initials(nameOf(x.requested_by as Person))}</span><span><b>{nameOf(x.requested_by as Person)}</b><small>{S(x.reason).slice(0, 40)}</small></span></span><span>{label(S(x.kind))}</span><span>Up to €{c.data?.limits[S(x.kind)]}</span><span>€{S(x.amount)}</span><span>{S(x.customerName) || "—"}</span><span className={x.status === "approved" ? "green" : "amber"}>{label(S(x.status))}</span>
                 <span>{x.status === "pending" ? <span className="sw-actions"><Button onClick={() => decide(S(x._id), "approved")}>Approve</Button><Button onClick={() => decide(S(x._id), "rejected")}>Reject</Button></span> : <MoreHorizontal size={13} />}</span></div>
-            ))}
+            ))}</FitList>
             {!asArray(c.data?.items).length && <Empty title="No credit requests" description="Supporters request credits from the case workspace." />}
           </div>
         </DataState>

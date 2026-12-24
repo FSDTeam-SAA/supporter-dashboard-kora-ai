@@ -20,7 +20,11 @@ import {
   X,
 } from "lucide-react";
 import Link from "next/link";
-import { useState, type ReactNode } from "react";
+import { Children, useRef, useState, type ReactNode } from "react";
+import { createPortal } from "react-dom";
+import { FitList, FitPager, HeaderTitleContext, useFitSlice, useTopbarHeading, useTopbarSlot } from "./fit";
+export { HeaderTitleContext };
+
 export function Button({
   children,
   onClick,
@@ -88,6 +92,8 @@ export function PageTitle({
   action?: ReactNode;
   eyebrow?: string;
 }) {
+  const moved = useTopbarHeading({ title, actions: action });
+  if (moved) return moved;
   return (
     <div className="nv-page-title">
       <div>
@@ -461,23 +467,32 @@ export function FormModal({
 export function Table({
   headers,
   children,
+  noun = "rows",
 }: {
   headers: string[];
   children: ReactNode;
+  noun?: string;
 }) {
+  // Long tables page by themselves: as many rows as fit the card they sit in.
+  const ref = useRef<HTMLDivElement>(null),
+    rows = Children.toArray(children),
+    slice = useFitSlice(ref, rows, { fallback: 10, min: 3 });
   return (
-    <div className="nv-table-scroll">
-      <table className="nv-table">
-        <thead>
-          <tr>
-            {headers.map((h) => (
-              <th key={h}>{h}</th>
-            ))}
-          </tr>
-        </thead>
-        <tbody>{children}</tbody>
-      </table>
-    </div>
+    <>
+      <div className="nv-table-scroll fit-list-box" ref={ref}>
+        <table className="nv-table">
+          <thead>
+            <tr>
+              {headers.map((h) => (
+                <th key={h}>{h}</th>
+              ))}
+            </tr>
+          </thead>
+          <tbody>{slice.visible}</tbody>
+        </table>
+      </div>
+      <FitPager {...slice} noun={noun} />
+    </>
   );
 }
 export function Avatar({
@@ -505,12 +520,15 @@ export function Back({
   href: string;
   children?: ReactNode;
 }) {
-  return (
+  // Desktop: the back link sits at the start of the top bar, before the page name.
+  const slot = useTopbarSlot("nv-back-slot");
+  const link = (
     <Link className="nv-back" href={href}>
       <ArrowLeft size={13} />
       {children}
     </Link>
   );
+  return slot ? createPortal(link, slot) : link;
 }
 export function DetailRows({ rows }: { rows: [string, ReactNode][] }) {
   return (
@@ -543,7 +561,7 @@ export function Timeline({
       />
     );
   return (
-    <div className="nv-timeline">
+    <FitList className="nv-timeline" noun="entries">
       {items.map((x, i) => (
         <div key={i}>
           <span className={x.tone || ""} />
@@ -563,7 +581,7 @@ export function Timeline({
           <small>{x.date}</small>
         </div>
       ))}
-    </div>
+    </FitList>
   );
 }
 export function More({
@@ -571,34 +589,46 @@ export function More({
 }: {
   items: { label: string; action: () => void }[];
 }) {
-  const [open, setOpen] = useState(false);
+  // The menu is drawn in a layer above the page (fixed position), so scrolling lists and cards never cut it off.
+  const [open, setOpen] = useState<{ top?: number; bottom?: number; right: number } | null>(null);
+  const wrap = useRef<HTMLDivElement>(null);
+  const toggle = () => {
+    if (open) return setOpen(null);
+    const r = wrap.current?.getBoundingClientRect();
+    if (!r) return;
+    const below = window.innerHeight - r.bottom > Math.min(260, items.length * 40 + 24);
+    setOpen({ right: Math.max(8, window.innerWidth - r.right), ...(below ? { top: r.bottom + 6 } : { bottom: window.innerHeight - r.top + 6 }) });
+  };
   return (
-    <div className="nv-more">
-      <IconButton label="More actions" onClick={() => setOpen(!open)}>
+    <div className="nv-more" ref={wrap}>
+      <IconButton label="More actions" onClick={toggle}>
         {open ? <X size={14} /> : <MoreHorizontal size={15} />}
       </IconButton>
-      {open && (
-        <>
-          <button
-            className="nv-menu-backdrop"
-            aria-label="Close actions"
-            onClick={() => setOpen(false)}
-          />
-          <div className="nv-menu">
-            {items.map((i) => (
-              <button
-                key={i.label}
-                onClick={() => {
-                  setOpen(false);
-                  i.action();
-                }}
-              >
-                {i.label}
-              </button>
-            ))}
-          </div>
-        </>
-      )}
+      {open &&
+        createPortal(
+          <>
+            <button
+              className="nv-menu-backdrop"
+              aria-label="Close actions"
+              onClick={() => setOpen(null)}
+            />
+            <div className="nv-menu nv-menu-floating" role="menu" style={{ position: "fixed", ...open }}>
+              {items.map((i) => (
+                <button
+                  key={i.label}
+                  role="menuitem"
+                  onClick={() => {
+                    setOpen(null);
+                    i.action();
+                  }}
+                >
+                  {i.label}
+                </button>
+              ))}
+            </div>
+          </>,
+          document.body,
+        )}
     </div>
   );
 }

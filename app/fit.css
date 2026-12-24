@@ -1,0 +1,446 @@
+/*
+ * Fit to screen. On desktop-size screens (>= 1024 x 600) a page fits the window without page scroll:
+ * the content area is a column, page chrome (metrics, toolbars, tabs) keeps its size and the part that
+ * holds the main list grows to the bottom. Lists measure the box they sit in (lib/use-fit-limit.ts) and
+ * page through the rest (FitList, Table, FitPager in components/novya/fit.tsx).
+ * Smaller screens keep the normal flowing layout and scroll.
+ */
+
+/* ── Top bar: back link, page name and page actions ───────────────────── */
+.nv-header-title{flex:1;display:flex;align-items:center;gap:9px;min-width:0}
+.nv-header-title>strong{font-size:16px;font-weight:600;white-space:nowrap}
+.nv-back-slot,.nv-crumb-slot{display:contents}
+.nv-header .nv-back{margin:0;padding:6px 10px;font-size:11px;flex:none}
+.nv-header .nv-back+strong{padding-left:2px}
+.nv-crumb-sep{color:#4d5664;flex:none}
+.nv-crumb-title{color:#a3adbd;font-size:14px;font-weight:500;overflow:hidden;text-overflow:ellipsis;white-space:nowrap;min-width:0}
+.nv-topbar-actions{display:flex;align-items:center;gap:8px;min-width:0;flex-wrap:nowrap}
+.nv-topbar-actions:empty{display:none}
+.nv-topbar-actions:not(:empty){padding-right:14px;border-right:1px solid #1c232b}
+.nv-topbar-actions>*{flex:none;margin:0!important}
+.nv-topbar-actions .nv-tabs{margin:0;padding:3px}
+.nv-topbar-actions .nv-tabs button{padding:5px 12px}
+.nv-topbar-actions .nv-search{min-width:180px}
+.nv-page-actions{display:flex;justify-content:flex-end;align-items:center;gap:8px;flex-wrap:wrap;margin-bottom:14px}
+
+/* ── One style for every tab group ────────────────────────────────────── */
+.nv-tabs{display:inline-flex;max-width:100%;align-self:flex-start}
+.nv-tabs button{transition:background .15s,color .15s}
+.nv-tabs button:not(.active):hover{color:#e3e7ee;background:#161b22}
+
+/* ── Pager ─────────────────────────────────────────────────────────────── */
+.nv-pager{display:flex;align-items:center;justify-content:space-between;gap:12px;padding-top:12px;font-size:11px;color:var(--nv-muted);flex:none}
+.nv-pager>div{display:flex;gap:8px}
+.nv-pager-btn{display:inline-flex;align-items:center;gap:4px;min-height:30px;padding:5px 12px;border:1px solid #303641;border-radius:7px;background:linear-gradient(#1e232b,#171c22);color:#d7dce7;font-size:11px;cursor:pointer}
+.nv-pager-btn:hover:not(:disabled){border-color:#596171;color:#fff}
+.nv-pager-btn:disabled{opacity:.4;cursor:default}
+
+@media (min-width:1024px) and (min-height:600px){
+  /* The content area is one column as tall as the window. */
+  .nv-content{display:flex;flex-direction:column;gap:16px;padding:20px 24px 16px}
+  .nv-content>*{flex-shrink:0;margin-top:0!important;margin-bottom:0!important;max-width:none!important;width:100%}
+  .nv-content>.nv-loading{flex:1 1 0}
+  /* The block that holds the page's main list takes the remaining height. */
+  .nv-content>:is(:has(.fit-list-box),.fit-grow){flex:1 1 0;min-height:200px}
+  .nv-content>:is(.nv-metrics,.nv-tabs,.nv-toolbar,.nv-page-actions){margin:0!important}
+
+  /* Cards that hold a fitted list: heading and pager keep their size, the list fills the rest. */
+  .nv-content :is(.nv-card,.fit-col):has(.fit-list-box){display:flex;flex-direction:column;min-height:0;overflow:hidden}
+  .nv-content :is(.nv-card,.fit-col):has(.fit-list-box)>*{flex-shrink:0;margin-bottom:0}
+  .nv-content :is(.nv-card,.fit-col):has(.fit-list-box)>.nv-card-heading{margin-bottom:12px}
+  .nv-content :is(.nv-card,.fit-col):has(.fit-list-box)>:is(.fit-list-box,:has(.fit-list-box)){flex:1 1 0;min-height:0}
+  .nv-content .fit-list-box{overflow-y:auto;scrollbar-width:thin;scrollbar-color:#2a3340 transparent;align-content:start}
+  .nv-content .nv-table-scroll.fit-list-box{overflow-y:auto}
+  .nv-content .fit-list-box+.nv-pager{margin-top:auto}
+
+  /* Two-column grids that hold a fitted list: both columns end on the same line and scroll inside. */
+  .nv-content :is(.nv-grid,.nv-grid-equal,.fit-row):has(.fit-list-box){grid-template-rows:minmax(0,1fr);align-items:stretch;min-height:0}
+  .nv-content :is(.nv-grid,.nv-grid-equal,.fit-row):has(.fit-list-box)>*{min-height:0;overflow-y:auto;scrollbar-width:thin;scrollbar-color:#2a3340 transparent}
+  .nv-content :is(.nv-grid,.nv-grid-equal,.fit-row):has(.fit-list-box)>:has(.fit-list-box){overflow:hidden}
+  .nv-content :is(.nv-grid,.nv-grid-equal,.fit-row)>.nv-stack:has(.fit-list-box){display:flex;flex-direction:column;gap:16px}
+  .nv-content :is(.nv-grid,.nv-grid-equal,.fit-row)>.nv-stack:has(.fit-list-box)>*{flex:none}
+  .nv-content :is(.nv-grid,.nv-grid-equal,.fit-row)>.nv-stack:has(.fit-list-box)>:has(.fit-list-box){flex:1 1 0;min-height:0}
+  /* A side column with no list: its last card stretches to the bottom. */
+  .nv-content :is(.nv-grid,.nv-grid-equal,.fit-row):has(.fit-list-box)>.nv-stack:not(:has(.fit-list-box))>:last-child{flex:1 0 auto}
+
+  /* Denser page chrome. */
+  .nv-content .nv-metrics{gap:12px}
+  .nv-content .nv-metric{padding:12px 15px}
+  .nv-content .nv-card{padding:16px 18px}
+  .nv-content .nv-table td{padding-top:11px;padding-bottom:11px}
+  .nv-content .nv-tabs{margin-bottom:0}
+}
+
+/* Short windows (laptops at 1280 x 720, 1366 x 768): a little tighter still. */
+@media (min-width:1024px) and (min-height:600px) and (max-height:820px){
+  .nv-header{height:58px}
+  .nv-content{gap:12px;padding-top:14px;padding-bottom:12px}
+  .nv-content .nv-metric{padding:9px 13px}
+  .nv-content .nv-card{padding:13px 16px}
+  .nv-content .nv-card-heading{margin-bottom:10px}
+  .nv-content .nv-table td{padding-top:9px;padding-bottom:9px}
+}
+
+/* The floating "+" button sits at the bottom-right corner: keep pager buttons clear of it. */
+@media (min-width:1024px) and (min-height:600px){
+  .nv-content .nv-pager{padding-right:52px}
+  .nv-content .nv-stack .nv-pager,.nv-content :is(.nv-grid,.nv-grid-equal,.fit-row)>:first-child .nv-pager{padding-right:0}
+}
+
+/* Overview */
+.nv-commission-status{border-top:1px solid #29313d;margin-top:18px;padding-top:16px}
+.nv-commission-status h3{font-size:12px}
+@media (min-width:1024px) and (min-height:600px){
+  .nv-content .nv-goal{padding:12px 0}
+  .nv-content .nv-goal>strong{font-size:28px}
+  .nv-content .nv-commission-status{margin-top:12px;padding-top:12px}
+  .nv-content .nv-commission-status .nv-goal{padding:6px 0}
+  .nv-content .nv-commission-status .nv-goal>strong{font-size:20px}
+  .nv-content .nv-list-row{padding:10px 0}
+  .nv-content .nv-stage-tile{padding:10px 12px}
+  .nv-content .nv-stage-tile strong{font-size:20px;margin-top:6px}
+  .nv-content .nv-stage-tile small{margin-top:12px}
+  .nv-content .nv-card-heading[style]{margin-top:16px!important}
+}
+@media (min-width:1024px) and (min-height:600px) and (max-height:820px){
+  .nv-content .nv-card-heading p{display:none}
+  .nv-content .nv-goal{padding:8px 0}
+  .nv-content .nv-goal>strong{font-size:24px}
+  .nv-content .nv-list-row{padding:8px 0}
+  .nv-content .nv-commission-status .nv-goal>strong{font-size:18px}
+  .nv-content .nv-metric small{display:none}
+  .nv-content .nv-metric strong{margin-top:4px}
+}
+@media (min-width:1024px) and (min-height:600px){
+  /* A card with a fitted list inside a side stack always shows a few rows. */
+  .nv-content :is(.nv-grid,.nv-grid-equal,.fit-row)>.nv-stack:has(.fit-list-box)>:has(.fit-list-box){min-height:150px}
+}
+@media (min-width:1024px) and (min-height:600px) and (max-height:820px){
+  .nv-content .nv-commission-status{margin-top:10px;padding-top:10px}
+  .nv-content .nv-commission-status>.nv-goal{display:none}
+  .nv-content .nv-commission-status>h3{margin-bottom:8px}
+}
+/* Assistant folders: one row of folders (paged) above the fitted conversation list. */
+@media (min-width:1024px) and (min-height:600px){
+  .nv-content .nv-folder-strip .nv-file-grid{margin:0}
+  .nv-content .nv-folder-strip .nv-card{padding:12px 14px}
+  .nv-content .nv-folder-strip .nv-card .nv-card-heading{margin-bottom:6px}
+  .nv-content .nv-folder-strip .nv-pager{padding-right:0}
+}
+/* Learn overview */
+.nv-knowledge-updates{margin-top:20px}
+.nv-continue-title{font-size:22px;margin:18px 0}
+.nv-continue-item+.nv-continue-item{border-top:1px solid #232a34;margin-top:16px;padding-top:16px}
+@media (min-width:1024px) and (min-height:600px){
+  .nv-content .nv-continue-title{font-size:17px;margin:10px 0}
+  .nv-content .nv-continue-item .nv-form-actions{margin-top:10px}
+  .nv-content .nv-continue-item+.nv-continue-item{margin-top:12px;padding-top:12px}
+}
+/* Calendar and Inbox: the panes fill the window and scroll inside (time grid, threads, messages). */
+.nv-calendar-tz{margin-top:15px}
+@media (min-width:1024px) and (min-height:600px){
+  .nv-content>.nv-calendar-layout,.nv-content>.nv-inbox{grid-template-rows:minmax(0,1fr);min-height:0;align-items:stretch}
+  .nv-content>.nv-calendar-layout>*{min-height:0;overflow-y:auto;scrollbar-width:thin;scrollbar-color:#2a3340 transparent}
+  .nv-content .nv-calendar-panel{display:flex;flex-direction:column;overflow:hidden!important}
+  .nv-content .nv-calendar-panel>.nv-table-scroll{flex:1 1 0;min-height:0;overflow:auto;scrollbar-width:thin;scrollbar-color:#2a3340 transparent}
+  .nv-content .nv-calendar-panel>.nv-calendar-tz{flex:none;margin-top:10px}
+  .nv-content .nv-calendar-panel .nv-day-head{position:sticky;top:0;z-index:2}
+  .nv-content>.nv-calendar-layout>.nv-stack>:last-child{flex:1 0 auto}
+  .nv-content>.nv-inbox>*{min-height:0}
+  .nv-content>.nv-inbox>aside{overflow-y:auto}
+  .nv-content .nv-inbox .nv-messages{max-height:none;min-height:0}
+  .nv-content .nv-inbox .nv-message-view{min-height:0}
+}
+/* Performance & territory */
+.nv-section-gap{margin-top:18px}
+@media (min-width:1024px) and (min-height:600px){
+  .nv-content .nv-chart{height:190px}
+  .nv-content .nv-card:has(.fit-list-box)>.nv-territory-map{height:200px;margin-bottom:8px}
+}
+@media (min-width:1024px) and (min-height:600px) and (max-height:820px){
+  .nv-content .nv-chart{height:150px}
+  .nv-content .nv-card:has(.fit-list-box)>.nv-territory-map{height:150px}
+}
+/* Assistant home: the greeting block takes the free space instead of a fixed viewport height. */
+@media (min-width:1024px) and (min-height:600px){
+  .nv-content>.nv-assistant-center{min-height:0;flex:1 1 0;padding:8px 0}
+  .nv-content>.nv-assistant-center .nv-orb{margin:20px}
+}
+@media (min-width:1024px) and (min-height:600px) and (max-height:820px){
+  .nv-content>.nv-assistant-center .nv-orb{width:80px;height:80px;margin:12px}
+  .nv-content>.nv-assistant-center .nv-suggestions{margin:12px 0}
+}
+/* Pipeline board, lead generator, document editor, asset detail: fill the window, scroll inside. */
+@media (min-width:1024px) and (min-height:600px){
+  .nv-content>.nv-board{min-height:0;padding-bottom:4px}
+  .nv-content>.nv-board>.nv-board-column{display:flex;flex-direction:column;min-height:0;overflow-y:auto;scrollbar-width:thin;scrollbar-color:#2a3340 transparent}
+  .nv-content>.nv-board .nv-board-card{padding:10px 12px;margin-bottom:8px}
+  .nv-content>.nv-board .nv-board-card>span{margin:6px 0}
+  .nv-content>.nv-prospect-layout{min-height:0;grid-template-rows:minmax(0,1fr);align-items:stretch}
+  .nv-content>.nv-prospect-layout>*{min-height:0;overflow-y:auto;scrollbar-width:thin;scrollbar-color:#2a3340 transparent}
+  .nv-content>.nv-editor-paper{min-height:0!important;overflow-y:auto}
+  .nv-content>.nv-asset-detail{min-height:0;grid-template-rows:minmax(0,1fr);align-items:stretch}
+  .nv-content>.nv-asset-detail>*{min-height:0;overflow-y:auto;scrollbar-width:thin;scrollbar-color:#2a3340 transparent}
+  .nv-content>.nv-asset-detail .nv-file-preview[style]{height:clamp(150px,32vh,310px)!important}
+}
+
+/* HR: back links written as .sl-back look like the shell's back button in the top bar. */
+.nv-header .sl-back{display:inline-flex;align-items:center;gap:7px;color:#a3adbd;border:1px solid #2b323e;border-radius:6px;padding:6px 10px;font-size:11px;flex:none;margin:0}
+.nv-header .sl-back:hover,.nv-header .nv-back:hover{color:#fff;border-color:#515a69}
+.nv-topbar-actions .nv-scope-chip{margin:0}
+.nv-topbar-actions .sa-head .nv-button,.nv-topbar-actions .nv-button{min-height:32px;padding:6px 12px;border-radius:7px;font-size:11px}
+
+/* ── HR pages (.sa-page roots, .sa-panel cards, hr grids) ───────────────── */
+@media (min-width:1024px) and (min-height:600px){
+  .nv-content>:is(.sa-page,.sl-page){display:flex;flex-direction:column;gap:14px;min-height:0;max-width:none!important;width:100%}
+  .nv-content>:is(.sa-page,.sl-page)>*{flex-shrink:0;margin-top:0!important;margin-bottom:0!important}
+  .nv-content>:is(.sa-page,.sl-page):is(:has(.fit-list-box),:has(.fit-grow)){flex:1 1 0}
+  .nv-content :is(.sa-page,.sl-page)>:is(:has(.fit-list-box),.fit-grow){flex:1 1 0;min-height:200px}
+  /* grids that hold a fitted list: rows fill the height, every column scrolls inside */
+  .nv-content :is(.hr-overview-grid,.hr-grid,.sa-split,.sl-grid-wide):has(.fit-list-box){grid-template-rows:minmax(0,1fr);align-items:stretch;min-height:0;margin:0}
+  .nv-content :is(.hr-overview-grid,.hr-grid,.sa-split,.sl-grid-wide):has(.fit-list-box)>*{min-height:0;overflow-y:auto;scrollbar-width:thin;scrollbar-color:#2a3340 transparent}
+  .nv-content :is(.hr-overview-grid,.hr-grid,.sa-split,.sl-grid-wide):has(.fit-list-box)>:has(.fit-list-box){overflow:hidden}
+  /* panels with a fitted list: heading and pager keep their size, the list fills the rest */
+  .nv-content :is(.sa-panel,.sl-card):has(.fit-list-box){display:flex;flex-direction:column;min-height:0;overflow:hidden}
+  .nv-content :is(.sa-panel,.sl-card):has(.fit-list-box)>*{flex-shrink:0}
+  .nv-content :is(.sa-panel,.sl-card):has(.fit-list-box)>:is(.fit-list-box,:has(.fit-list-box)){flex:1 1 0;min-height:0}
+  .nv-content :is(.sa-panel,.sl-card)>.fit-list-box+.nv-pager{padding-right:0}
+  /* two lists in one overview grid cell stack: both share the height */
+  .nv-content .hr-overview-grid:has(.fit-list-box){grid-auto-rows:minmax(0,1fr)}
+  /* denser chrome */
+  .nv-content .sa-panel{padding:14px 16px}
+  .nv-content .hr-panel-head{margin-bottom:10px}
+  .nv-content .hr-list-row{padding-top:9px;padding-bottom:9px}
+  .nv-content .hr-table td{padding-top:11px;padding-bottom:11px}
+  .nv-content .hr-table th{padding-top:8px;padding-bottom:10px}
+  .nv-content .sa-stats{margin-bottom:0}
+  .nv-content .hr-source{display:none}
+}
+@media (min-width:1024px) and (min-height:600px) and (max-height:820px){
+  .nv-content .sa-panel{padding:11px 14px}
+  .nv-content .hr-list-row{padding-top:7px;padding-bottom:7px}
+  .nv-content .hr-table td{padding-top:8px;padding-bottom:8px}
+  .nv-content .sa-stat small,.nv-content .sa-stat em{display:none}
+}
+.sw-h3-gap{margin-top:22px}
+@media (min-width:1024px) and (min-height:600px){
+  /* Boards (review board, recruiting pipeline): the panel fills the page and each column scrolls inside. */
+  .nv-content :is(.sa-page)>.sa-panel:has(>.hr-pipeline.fit-grow){flex:1 1 0;min-height:240px;display:flex;flex-direction:column;overflow:hidden}
+  .nv-content .sa-panel>.hr-pipeline.fit-grow{flex:1 1 0;min-height:0;margin-top:10px;grid-template-rows:minmax(0,1fr)}
+  .nv-content .hr-pipeline.fit-grow>.hr-stage{min-height:0;overflow-y:auto;scrollbar-width:thin;scrollbar-color:#2a3340 transparent}
+}
+@media (min-width:1024px) and (min-height:600px){
+  /* People Hub pages wrap their own page in a purpose bar: the inner page fills what is left. */
+  .nv-content :is(.sa-page,.sl-page)>:is(.sa-page,.sl-page){display:flex;flex-direction:column;gap:14px;min-height:0;flex:1 1 0;max-width:none}
+  .nv-content :is(.sa-page,.sl-page)>:is(.sa-page,.sl-page)>*{flex-shrink:0;margin-top:0!important;margin-bottom:0!important}
+  .nv-content :is(.sa-page,.sl-page)>:is(.sa-page,.sl-page)>h3{margin:0}
+  /* Learn overview */
+  .nv-content .sl-grid-2:has(.fit-list-box){grid-template-rows:minmax(0,1fr);align-items:stretch;min-height:0}
+  .nv-content .sl-grid-2:has(.fit-list-box)>*{min-height:0}
+  .nv-content .sl-card:has(.fit-list-box)>.sl-more{margin-top:8px}
+}
+@media (min-width:1024px) and (min-height:600px) and (max-height:820px){
+  .nv-content .sl-stats>div{padding-top:10px;padding-bottom:10px}
+  .nv-content .sl-card{padding:12px 14px}
+}
+@media (min-width:1024px) and (min-height:600px){
+  .nv-content .hr-tools{margin:0}
+  .nv-content .hr-tools .hr-tool{padding:12px 14px;min-height:0}
+  .nv-content .hr-overview-grid .sa-stats .sa-stat{padding-top:10px;padding-bottom:10px}
+  /* Storage: the two cards fill the page and scroll inside */
+  .nv-content>.nv-storage-grid{min-height:0;grid-template-rows:minmax(0,1fr);align-items:stretch}
+  .nv-content>.nv-storage-grid>*{min-height:0;overflow-y:auto;scrollbar-width:thin;scrollbar-color:#2a3340 transparent}
+}
+@media (min-width:1024px) and (min-height:600px) and (max-height:820px){
+  /* The same counts sit in "HR operations" next to it: give the priority list the room. */
+  .nv-content .hr-overview-grid .sa-panel:has(.fit-list-box)>.sa-stats{display:none}
+}
+
+/* One look for every tab / filter group: segmented tabs, chips and filter buttons share size and colours. */
+.nv-tabs button,.sa-chip,.sl-filter{font-size:11px;padding:6px 13px;border-radius:7px;line-height:1.3}
+.sa-chip,.sl-filter{border:1px solid #2a3039;background:#0f1216;color:#a9b1be}
+.sa-chip:hover:not(.on),.sl-filter:hover:not(.on){color:#e3e7ee;border-color:#3b424e}
+.nv-tabs button.active,.sa-chip.on,.sl-filter.on{background:#272d37;border-color:#3c4452;color:#fff;box-shadow:inset 0 1px #ffffff0e}
+
+/* ── Support pages ─────────────────────────────────────────────────────── */
+@media (min-width:1024px) and (min-height:600px){
+  /* a fitted list placed straight in the page column takes the free height */
+  .nv-content :is(.sa-page,.sl-page)>.fit-list-box{flex:1 1 0;min-height:120px}
+  .nv-content :is(.sa-page,.sl-page)>.fit-list-box+.nv-pager{padding-top:0}
+}
+@media (min-width:1024px) and (min-height:600px){
+  /* Brain aside: explore links in two columns so "Recently updated" keeps room */
+  .nv-content .sa-panel:has(.fit-list-box) .sa-explore{grid-template-columns:1fr 1fr;gap:6px}
+  .nv-content .sa-panel:has(.fit-list-box) .sa-explore a{padding:8px 11px}
+  .nv-content .sa-panel:has(.fit-list-box)>h4{margin:12px 0 8px}
+}
+@media (min-width:1024px) and (min-height:600px) and (max-height:820px){
+  .nv-content .sa-panel:has(.fit-list-box) .sa-aside-sub{margin-bottom:10px}
+}
+@media (min-width:1024px) and (min-height:600px){
+  /* Overview: pulse + today on top, queue lists below fill the rest */
+  .nv-content>.sp-overview{display:flex;flex-direction:column;gap:14px;min-height:0;flex:1 1 0}
+  .nv-content>.sp-overview>*{flex-shrink:0;margin:0!important}
+  .nv-content>.sp-overview>.sp-overview-grid{flex:1 1 0;min-height:0;grid-template-rows:auto minmax(0,1fr);gap:16px}
+  .nv-content .sp-overview .nv-card{padding:16px 18px}
+  .nv-content .sp-overview-grid>.nv-card{min-height:0}
+  .nv-content .sp-overview .sp-tiles{margin:10px 0}
+}
+@media (min-width:1024px) and (min-height:600px) and (max-height:820px){
+  .nv-content .sp-overview .nv-card{padding:12px 16px}
+}
+@media (min-width:1024px) and (min-height:600px){
+  .nv-content .sp-pulse-main{margin:12px 0 8px}
+  .nv-content .sp-pulse-stats{margin-top:16px;padding-top:12px}
+  .nv-content .sp-today .sp-card-top{margin-bottom:6px}
+  .nv-content .sp-today-row,.nv-content .sp-queue-row{padding:9px 0}
+  .nv-content .sp-tile{padding:10px 12px 12px}
+  .nv-content .sp-tile>div{margin-top:8px}
+  .nv-content .sp-case-row{padding:10px 0}
+  .nv-content .sp-queues .sp-card-top{margin-bottom:6px}
+  .nv-content .sp-queues .nv-pager{padding-right:0}
+  .nv-content .sp-btn{margin-top:10px}
+  .nv-content .sp-sla{margin-top:12px;padding-top:12px}
+  .nv-content .sp-sla .sp-bar{margin-top:10px}
+  .nv-content .sp-sla-actions{margin-top:10px}
+}
+@media (min-width:1024px) and (min-height:600px) and (max-height:820px){
+  .nv-content .sp-pulse-main strong{font-size:26px}
+  .nv-content .sp-bar{margin-top:16px}
+  .nv-content .sp-pulse-stats{margin-top:12px;padding-top:10px}
+  .nv-content .sp-pulse-stats b{font-size:17px}
+  .nv-content .sp-today-row,.nv-content .sp-queue-row{padding:7px 0}
+  .nv-content .sp-tile>span{font-size:10.5px}
+  .nv-content .sp-tile>div{margin-top:4px}
+  .nv-content .sp-tile b{font-size:18px}
+  .nv-content .sp-sla .sp-pulse-main{margin:6px 0 0}
+  .nv-content .sp-sla .sp-pulse-main strong{font-size:22px}
+  .nv-content .sp-sla-scale{display:none}
+  .nv-content .sp-check{width:26px;height:26px}
+}
+@media (min-width:1024px) and (min-height:600px){
+  /* hand-written grid tables (.sl-table): header row stays, body rows page inside the box */
+  .nv-content .sl-table:has(>.fit-list-box){display:flex;flex-direction:column;min-height:0}
+  .nv-content .sl-table>*{flex-shrink:0}
+  .nv-content .sl-table>.fit-list-box{flex:1 1 0;min-height:0}
+  .nv-content .sl-table>.nv-pager{padding-right:0}
+  .nv-content .sl-trow{padding-top:11px;padding-bottom:11px}
+}
+@media (min-width:1024px) and (min-height:600px) and (max-height:820px){
+  .nv-content .sl-trow{padding-top:8px;padding-bottom:8px}
+}
+@media (min-width:1024px) and (min-height:600px){
+  /* Help Center overview: topics column and the guides card fill the page */
+  .nv-content .sl-help-grid:has(.fit-list-box){grid-template-rows:minmax(0,1fr);align-items:stretch;min-height:0}
+  .nv-content .sl-help-grid:has(.fit-list-box)>*{min-height:0;overflow:hidden}
+  .nv-content .sl-help-grid>.sl-stack:has(.fit-list-box){display:flex;flex-direction:column;gap:14px}
+  .nv-content .sl-help-grid>.sl-stack:has(.fit-list-box)>*{flex:none}
+  .nv-content .sl-help-grid>.sl-stack>.sl-card:has(.sl-guides){flex:1 1 auto}
+  .nv-content .sl-help-grid .sl-guides{margin-top:12px}
+  .nv-content .sl-help-grid .sl-guides+.nv-pager{padding-right:0}
+  .nv-content .sl-help-hero h2{font-size:18px}
+  .nv-content .sl-formats{margin-top:10px}
+}
+@media (min-width:1024px) and (min-height:600px){
+  /* lists inside an .sl-list wrapper: the fitted box fills the wrapper and keeps its row gap */
+  .nv-content .sl-list:has(>.fit-list-box){display:flex;flex-direction:column;min-height:0}
+  .nv-content .sl-list>.fit-list-box{flex:1 1 0;min-height:0;display:grid;gap:inherit;align-content:start}
+  .nv-content .nv-pager>span{white-space:nowrap;overflow:hidden;text-overflow:ellipsis;min-width:0}
+}
+@media (min-width:1024px) and (min-height:600px) and (max-height:820px){
+  .nv-content .sl-help-hero .sl-sub{display:none}
+  .nv-content .sl-guide{padding:12px;gap:6px}
+}
+@media (min-width:1024px) and (min-height:600px){
+  /* Support Hub case flow: four columns fill the panel; each column pages its own cards */
+  .nv-content .sa-panel>.sh-flow:has(.fit-list-box){grid-template-rows:minmax(0,1fr);grid-auto-rows:minmax(0,1fr);min-height:0;margin-top:10px}
+  .nv-content .sh-flow>.sh-col:has(.fit-list-box){display:flex;flex-direction:column;min-height:0;overflow:hidden}
+  .nv-content .sh-col>.sh-col-list{flex:1 1 0;min-height:0;display:grid;gap:8px;align-content:start}
+  .nv-content .sh-col>.nv-pager{padding:8px 0 0;flex-direction:column;align-items:stretch;gap:6px}
+  .nv-content .sh-col>.nv-pager>div{justify-content:space-between}
+  .nv-content .sh-col>.nv-pager .nv-pager-btn{padding:4px 8px}
+  .nv-content .sh-flow-card{padding:9px 10px;gap:3px}
+  .nv-content .sh-spark{height:70px;margin-top:8px}
+  .nv-content .sh-today{padding-top:12px;padding-bottom:12px}
+  .nv-content .sh-tools{margin-top:10px}
+  .nv-content .sh-current{margin-top:10px}
+  .nv-content .sh-current-card{padding:10px 12px;gap:3px}
+}
+@media (min-width:1024px) and (min-height:600px) and (max-height:820px){
+  .nv-content .sh-tools .sh-tool small:last-child{display:none}
+  .nv-content .sh-current-card strong{font-size:18px}
+  .nv-content .sh-col>.nv-pager>span{display:none}
+}
+/* Quality review queue has three columns, not four. */
+.sh-flow.three{grid-template-columns:repeat(3,minmax(0,1fr))}
+@media (min-width:1024px) and (min-height:600px){
+  .nv-content .sh-current{grid-template-columns:repeat(4,minmax(0,1fr))}
+}
+
+/* Support: the segmented tab groups (.sl-seg links, .sl-tabs-line) use the same look as .nv-tabs. */
+.sl-seg,.sl-tabs-line{display:inline-flex;gap:4px;padding:4px;border:1px solid #303641;border-radius:8px;background:#0c1117;align-self:flex-start;max-width:100%;overflow:auto}
+.sl-tabs-line{margin-bottom:14px}
+.sl-seg a,.sl-tabs-line button{font-size:11px;padding:6px 13px;border-radius:7px;line-height:1.3;color:#989fad;border:1px solid transparent;background:transparent;white-space:nowrap;transition:background .15s,color .15s}
+.sl-seg a:not(.on):hover,.sl-tabs-line button:not(.on):hover{color:#e3e7ee;background:#161b22}
+.sl-seg a.on,.sl-tabs-line button.on{background:#272d37;border-color:#3c4452;color:#fff;box-shadow:inset 0 1px #ffffff0e}
+.nv-topbar-actions .sl-seg{padding:3px}
+.nv-topbar-actions .sl-seg a{padding:5px 12px}
+.nv-topbar-actions .sl-help-tabs{gap:8px}
+@media (min-width:1024px) and (min-height:600px){
+  /* Support grids that hold a fitted list: one row as tall as the free space, columns scroll inside */
+  .nv-content :is(.st-grid3,.sw-grid2,.st-profile,.sw-live):has(.fit-list-box){grid-template-rows:minmax(0,1fr);align-items:stretch;min-height:0}
+  .nv-content :is(.st-grid3,.sw-grid2,.st-profile,.sw-live):has(.fit-list-box)>*{min-height:0;overflow-y:auto;scrollbar-width:thin;scrollbar-color:#2a3340 transparent}
+  .nv-content :is(.st-grid3,.sw-grid2,.st-profile,.sw-live):has(.fit-list-box)>:has(.fit-list-box){overflow:hidden}
+  .nv-content .st-meter{margin-top:8px}
+}
+@media (min-width:1024px) and (min-height:600px){
+  /* Team case board: columns fill the page and scroll inside */
+  .nv-content .st-board.fit-grow{grid-template-rows:minmax(0,1fr);min-height:0}
+  .nv-content .st-board.fit-grow>.st-col{min-height:0;overflow-y:auto;scrollbar-width:thin;scrollbar-color:#2a3340 transparent}
+}
+@media (min-width:1024px) and (min-height:600px){
+  /* Team weekly task grid: member rows page inside the panel */
+  .nv-content .st-week:has(.fit-list-box){display:flex;flex-direction:column;min-height:0;overflow:hidden}
+  .nv-content .st-week>*{flex-shrink:0}
+  .nv-content .st-week>.st-week-body{flex:1 1 0;min-height:0;display:grid;gap:8px;align-content:start}
+  .nv-content .st-week>.nv-pager{padding-right:0}
+}
+@media (min-width:1024px) and (min-height:600px) and (max-height:820px){
+  /* Support stat tiles carry their label in a small .sw-cap: keep it and tighten the tile instead */
+  .nv-content .sa-stat small.sw-cap{display:block}
+  .nv-content .sa-stat{padding:9px 13px 10px}
+  .nv-content .sa-stat b{font-size:19px}
+  .nv-content .sa-stat span{margin-top:3px}
+}
+@media (min-width:1024px) and (min-height:600px){
+  /* Sparkline panels next to a fitted list: the chart takes the panel's free height instead of leaving a blank area */
+  .nv-content .sa-split:has(.fit-list-box)>.sa-panel:has(>.sh-spark){display:flex;flex-direction:column;overflow:hidden}
+  .nv-content .sa-split:has(.fit-list-box)>.sa-panel>.sh-spark{flex:1 1 0;min-height:60px;height:auto;margin-top:12px}
+}
+.sh-spark polyline{vector-effect:non-scaling-stroke}
+
+/* ── Kora Sphere (same as the admin and business owner brain pages) ─────────────────── */
+.kr-sphere-wrap{position:absolute;inset:0;display:grid;place-items:center;container-type:size;pointer-events:none;z-index:0}
+.kr-sphere{position:relative;flex:none;width:min(100cqw,100cqh,520px);aspect-ratio:1}
+.kr-sphere-ball{position:absolute;inset:0;isolation:isolate;transform:translateY(var(--hki-sphere-float,0px))}
+.kr-sphere-ball:before{content:"";position:absolute;inset:5.2%;border-radius:50%;background:radial-gradient(circle,#4daaff0a 15%,#81cbff08 42%,transparent 70%);z-index:-1}
+.kr-sphere-ball:after{content:"";position:absolute;inset:14.3%;border-radius:50%;background:radial-gradient(circle,#d5f3ff14 0%,#65bcff08 48%,transparent 72%);z-index:-1}
+.kr-sphere-ball>canvas{position:relative;display:block;width:100%;height:100%;z-index:1}
+.kr-sphere-shadow{position:absolute;top:91.4%;left:13.8%;right:13.8%;height:3.3%;border-radius:50%;background:radial-gradient(ellipse,#7fb9df24,transparent 72%);filter:blur(5px)}
+.nv-brain-label,.sa-graph-node{z-index:2}
+@media(prefers-reduced-motion:reduce){.kr-sphere-ball{transform:none}}
+
+/* The "Search all knowledge" link in the brain side panel keeps its own height. */
+.sa-panel > .sa-search { flex: none; }
+
+/* ── Filters button and menu (components/novya/fit.tsx FilterMenu) ─────────── */
+.nv-filter{position:relative;flex:none}
+.nv-filter-button{display:inline-flex;align-items:center;gap:7px;height:34px;padding:0 12px;border:1px solid #2b3744;border-radius:9px;background:#111923;color:#d7e1ec;font-size:12px;cursor:pointer;white-space:nowrap}
+.nv-filter-button:hover,.nv-filter-button[aria-expanded=true]{border-color:#3b4a5a;background:#16202d}
+.nv-filter-button.active{border-color:#4b5bd6}
+.nv-filter-value{padding:1px 7px;border-radius:999px;background:#1d2a52;color:#c9d2ff;font-size:11px}
+.nv-filter-menu{position:fixed;z-index:120;min-width:190px;padding:5px;display:grid;gap:2px;background:#0e151e;border:1px solid #2b3948;border-radius:11px;box-shadow:0 18px 50px rgba(0,0,0,.6)}
+.nv-filter-menu button{display:flex;align-items:center;justify-content:space-between;gap:12px;padding:8px 10px;border:0;border-radius:7px;background:none;color:#d7e0e9;font-size:12px;text-align:left;cursor:pointer}
+.nv-filter-menu button:hover{background:#16202d}
+.nv-filter-menu button[aria-checked=true]{color:#fff}
+.nv-filter-menu svg{color:#8b95ff}

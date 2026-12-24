@@ -1,4 +1,5 @@
 "use client";
+import { FitList, useTopbarHeading } from "@/components/novya/fit";
 // Tasks (p34–p36), Queue + Live Assist (p37–p38), Workflows (p45–p48).
 import { useKora } from "@/components/novya/kora";
 import { Markdown } from "@/components/novya/markdown";
@@ -20,6 +21,8 @@ const nameOf = (p: Person) => (p && typeof p === "object" ? p.name : "");
 const S = (v: unknown) => String(v ?? "");
 
 function Head({ title, description, actions, crumb }: { title: string; description: string; actions?: ReactNode; crumb?: ReactNode }) {
+  const moved = useTopbarHeading({ title, actions, backNode: crumb });
+  if (moved) return moved;
   return (
     <div className="sa-head">
       <div>{crumb}<h1>{title}</h1><p>{description}</p></div>
@@ -85,12 +88,15 @@ function MyTasks({ mine }: { mine: boolean }) {
             {view === "today" ? (
               <>
                 <h3 className="sw-h3">Today</h3><p className="sw-sub">{new Date().toLocaleDateString("en-US", { weekday: "long", month: "long", day: "numeric" })} · {today.length} open tasks</p>
-                <div className="sw-tasks">{today.map((t) => <TaskRow key={t._id} t={t} onToggle={() => toggle(t)} />)}{!today.length && <p className="nv-caption">Nothing due today.</p>}</div>
-                <h3 className="sw-h3" style={{ marginTop: 22 }}>Upcoming</h3>
-                <div className="sw-tasks">{upcoming.slice(0, 6).map((t) => <TaskRow key={t._id} t={t} onToggle={() => toggle(t)} />)}</div>
+                <FitList className="sw-tasks" noun="tasks">
+                  {today.map((t) => <TaskRow key={t._id} t={t} onToggle={() => toggle(t)} />)}
+                  {!today.length && <p className="nv-caption">Nothing due today.</p>}
+                  {upcoming.length > 0 && <h3 key="upcoming-head" className="sw-h3 sw-h3-gap">Upcoming</h3>}
+                  {upcoming.map((t) => <TaskRow key={t._id} t={t} onToggle={() => toggle(t)} />)}
+                </FitList>
               </>
             ) : (
-              <div className="sw-tasks">{list.map((t) => <TaskRow key={t._id} t={t} onToggle={() => toggle(t)} />)}{!list.length && <Empty title="No tasks" description="Create a task or ask Kora to plan one." />}</div>
+              <FitList className="sw-tasks" noun="tasks">{list.map((t) => <TaskRow key={t._id} t={t} onToggle={() => toggle(t)} />)}{!list.length && <Empty title="No tasks" description="Create a task or ask Kora to plan one." />}</FitList>
             )}
           </section>
           <aside className="sw-stack">
@@ -274,7 +280,7 @@ function QueueList() {
         <span className="sw-tag">Sort: longest waiting</span>
       </>} />
       <DataState pending={q.isPending} error={q.error} retry={() => q.refetch()}>
-        <div className="sw-queue-grid">
+        <FitList className="sw-queue-grid" noun="conversations">
           {items.map((i) => {
             const c = i.conversation_id;
             const rec = i.recognition?.recognized;
@@ -298,7 +304,7 @@ function QueueList() {
             );
           })}
           {!items.length && <Empty title="Queue is clear" description="New customer interactions appear here in real time." />}
-        </div>
+        </FitList>
       </DataState>
     </div>
   );
@@ -453,7 +459,7 @@ function WorkflowActivity() {
         <div className="sw-cap">Recent workflows · {list.length} total</div>
         <div className="sl-table">
           <div className="sl-thead sw-runs"><span>Workflow</span><span>Status</span><span>Type</span><span>Updated</span><span>Current step</span><span>Linked</span></div>
-          {list.map((r) => (
+          <FitList noun="items">{list.map((r) => (
             <div key={r._id} className="sl-trow sw-runs">
               <span><b>{r.name}</b></span>
               <span className={r.status === "completed" ? "green" : r.status === "review" ? "amber" : ""}>{label(r.status === "review" ? "waiting" : r.status)}</span>
@@ -462,7 +468,7 @@ function WorkflowActivity() {
               <span>{r.status === "review" ? "Confirm preview" : r.status === "completed" ? "Finished" : label(r.status)}</span>
               <span>{r.result?.created?.[0]?.label || "—"}</span>
             </div>
-          ))}
+          ))}</FitList>
           {!list.length && <Empty title="No workflow runs yet" description="Start a workflow from the library." />}
         </div>
       </section>

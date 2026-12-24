@@ -1,4 +1,6 @@
 "use client";
+import { KoraSphere } from "@/components/novya/kora-sphere";
+import { FitList, RowStrip, TopbarBack, useTopbarHeading, FilterMenu } from "@/components/novya/fit";
 // Support Assistant — design p02–p20.
 import { useKora } from "@/components/novya/kora";
 import { Markdown } from "@/components/novya/markdown";
@@ -41,6 +43,8 @@ const ago = (s?: string) => {
 const ownerName = (o: Investigation["owner_id"]) => (typeof o === "object" && o ? o.name : "");
 
 function Head({ title, description, action }: { title: string; description: string; action?: ReactNode }) {
+  const moved = useTopbarHeading({ title, actions: action });
+  if (moved) return moved;
   return (
     <div className="sa-head">
       <div>
@@ -60,15 +64,7 @@ function Stat({ n, label: l }: { n: ReactNode; label: string }) {
   );
 }
 function Filters<T extends string>({ value, onChange, options }: { value: T; onChange: (v: T) => void; options: [T, string][] }) {
-  return (
-    <>
-      {options.map(([v, l]) => (
-        <button key={v} className={`sa-chip ${value === v ? "on" : ""}`} onClick={() => onChange(v)}>
-          {l}
-        </button>
-      ))}
-    </>
-  );
+  return <FilterMenu value={value} onChange={onChange} options={options} />;
 }
 function SearchInput({ value, onChange, placeholder }: { value: string; onChange: (v: string) => void; placeholder: string }) {
   return (
@@ -394,7 +390,7 @@ function FoldersView() {
       </div>
       <h3 className="sa-section">Chat folders</h3>
       <DataState pending={folders.isPending} error={folders.error} retry={() => folders.refetch()}>
-        <div className="sa-folder-grid">
+        <RowStrip className="sa-folder-grid" minWidth={210} noun="folders">
           {list.filter((f) => f.name.toLowerCase().includes(q.toLowerCase())).map((f) => (
             <Link key={f._id} href={`/assistant/folders/${f._id}`} className="sa-folder">
               <div><FolderIcon size={18} /> <b>{f.name}</b></div>
@@ -403,12 +399,12 @@ function FoldersView() {
             </Link>
           ))}
           {!list.length && <Empty title="No folders yet" description="Create a folder to organize your Kora conversations." />}
-        </div>
+        </RowStrip>
       </DataState>
       <h3 className="sa-section">Recent conversations</h3>
-      <div className="sa-two-col">
-        {recent.slice(0, 10).map((c) => <ConversationRow key={c._id} c={c} folder={c.folder_id ? names[c.folder_id] : undefined} />)}
-      </div>
+      <FitList className="sa-two-col" noun="conversations">
+        {recent.map((c) => <ConversationRow key={c._id} c={c} folder={c.folder_id ? names[c.folder_id] : undefined} />)}
+      </FitList>
       <CreateFolder open={create} onClose={() => setCreate(false)} />
     </div>
   );
@@ -436,10 +432,10 @@ function FolderDetail({ id }: { id: string }) {
       </div>
       <h3 className="sa-section">Conversations</h3>
       <DataState pending={convs.isPending} error={convs.error} retry={() => convs.refetch()}>
-        <div className="sa-stack">
+        <FitList className="sa-stack" noun="items">
           {list.map((c) => <ConversationRow key={c._id} c={c} folder="Connected sources" />)}
           {!list.length && <Empty title="This folder is empty" description="Use “Move to folder” on a conversation to add it here." />}
-        </div>
+        </FitList>
       </DataState>
       <Modal open={edit} onClose={() => setEdit(false)} title="Edit folder" description="Rename or archive this folder. Archiving never deletes conversations.">
         <form
@@ -514,7 +510,7 @@ function InvestigationsView() {
           </div>
           <div className="sa-list-title"><h3>Active investigations</h3><span>{asArray(d?.items).length} open</span></div>
           <DataState pending={data.isPending} error={data.error} retry={() => data.refetch()}>
-            <div className="sa-stack">
+            <FitList className="sa-stack" noun="items">
               {asArray<Investigation>(d?.items).map((i) => (
                 <Link key={i._id} href={`/assistant/investigations/${i._id}`} className="sa-item">
                   <span className="sp-dot blue" />
@@ -527,13 +523,13 @@ function InvestigationsView() {
                 </Link>
               ))}
               {!asArray(d?.items).length && <Empty title="No investigations" description="Start one from a chat or with “New investigation”." />}
-            </div>
+            </FitList>
           </DataState>
         </section>
         <aside className="sa-panel">
           <h3 className="sa-aside-title">Suggested investigations</h3>
           <p className="sa-aside-sub">Kora detected support patterns that may require deeper verification.</p>
-          <div className="sa-stack">
+          <FitList className="sa-stack" noun="items">
             {asArray<InvList["suggestions"][number]>(d?.suggestions).map((s, i) => (
               <div key={i} className="sa-suggest">
                 <div><b>{s.title}</b><span className={`sp-dot ${s.level === "High" ? "amber" : s.level === "Review" ? "amber" : "blue"}`} /></div>
@@ -545,7 +541,7 @@ function InvestigationsView() {
               </div>
             ))}
             {!asArray(d?.suggestions).length && <p className="nv-caption">No recurring patterns detected.</p>}
-          </div>
+          </FitList>
         </aside>
       </div>
       <NewInvestigation open={create !== false} preset={create || undefined} onClose={() => setCreate(false)} />
@@ -701,11 +697,10 @@ function ActionsView() {
           <div className="sa-toolbar">
             <SearchInput value={q} onChange={setQ} placeholder="Search actions" />
             <Filters value={filter} onChange={setFilter} options={[["all", "All"], ["approval", "Approval"], ["running", "Running"], ["completed", "Completed"]]} />
-            <button className="sa-chip push">Recent <ChevronDown size={11} /></button>
           </div>
           <div className="sa-list-title"><h3>All Kora actions</h3><span>Select a row to expand its audit context</span></div>
           <DataState pending={data.isPending} error={data.error} retry={() => data.refetch()}>
-            <div className="sa-stack">
+            <FitList className="sa-stack" noun="items">
               {asArray<Action>(d?.items).map((a) => {
                 const [who, state] = actionState(a);
                 return (
@@ -727,13 +722,13 @@ function ActionsView() {
                 );
               })}
               {!asArray(d?.items).length && <Empty title="No actions" description="Kora actions you request appear here with their approval state." />}
-            </div>
+            </FitList>
           </DataState>
         </section>
         <aside className="sa-panel">
           <h3 className="sa-aside-title">Approval queue</h3>
           <p className="sa-aside-sub">High-impact support actions Kora cannot execute without approval.</p>
-          <div className="sa-stack">
+          <FitList className="sa-stack" noun="items">
             {asArray<Action>(d?.approvalQueue).map((a) => (
               <div key={a._id} className="sa-suggest">
                 <b>{a.title}</b>
@@ -753,7 +748,7 @@ function ActionsView() {
               </div>
             ))}
             {!asArray(d?.approvalQueue).length && <p className="nv-caption">Nothing waiting for approval.</p>}
-          </div>
+          </FitList>
           <h4 className="sa-policy-title">Execution policy</h4>
           <div className="sa-policy">
             <div><span>Direct</span><small>Within permissions</small></div>
@@ -840,16 +835,10 @@ function AddKnowledge({ open, onClose, mode }: { open: boolean; onClose: () => v
 }
 
 function BrainGraph({ groups }: { groups: BrainSummary["groups"] }) {
-  const dots = useMemo(() => Array.from({ length: 70 }, (_, i) => {
-    const a = (i * 137.5 * Math.PI) / 180, r = 18 + ((i * 53) % 100) * 1.25;
-    return { x: 50 + (Math.cos(a) * r) / 3.4, y: 50 + (Math.sin(a) * r) / 3.4, s: 1.5 + (i % 3) };
-  }), []);
   const pos: Record<string, [number, number]> = { "Role & Responsibilities": [18, 22], "Goals & Priorities": [80, 22], Relationships: [18, 72], "Working Style": [80, 72], "Skills & Development": [50, 88] };
   return (
     <div className="sa-graph">
-      <div className="sa-graph-ring r1" /><div className="sa-graph-ring r2" />
-      {dots.map((d, i) => <i key={i} style={{ left: `${d.x}%`, top: `${d.y}%`, width: d.s, height: d.s }} />)}
-      <span className="sa-graph-core" />
+      <KoraSphere />
       {groups.filter((g) => pos[g.name]).map((g) => (
         <Link key={g.name} href={`/assistant/brain/knowledge?block=${encodeURIComponent(g.name)}`} className="sa-graph-node" style={{ left: `${pos[g.name][0]}%`, top: `${pos[g.name][1]}%` }}>
           {g.name}<small>{g.count}</small>
@@ -878,7 +867,6 @@ function BrainView() {
                 <button className="sa-chip on">Graph</button>
                 <Link className="sa-chip" href="/assistant/brain/knowledge">Knowledge</Link>
                 <button className="sa-chip" onClick={() => setAdd("source")}>Sources</button>
-                <button className="sa-chip push">Fit view</button>
               </div>
               <BrainGraph groups={d.groups.filter((g) => g.name.toLowerCase().includes(q.toLowerCase()))} />
               <div className="sa-stats four">
@@ -906,14 +894,14 @@ function BrainView() {
                 ))}
               </div>
               <h4>Recently updated</h4>
-              <div className="sa-stack">
+              <FitList className="sa-stack" noun="items">
                 {d.recent.map((r) => (
                   <Link key={r._id} href={`/assistant/brain/knowledge?block=${encodeURIComponent(r.category)}`} className="sa-mini">
                     <b>{r.title}</b>
                     <small>{r.category} · {ago(r.updatedAt)}</small>
                   </Link>
                 ))}
-              </div>
+              </FitList>
               <button className="sa-mini sa-add" onClick={() => setAdd("source")}><Plus size={12} /> Import source</button>
             </aside>
           </div>
@@ -938,10 +926,10 @@ function KnowledgeList({ block, status }: { block?: string; status?: string }) {
     const list = items.filter((x) => x.category === block && x.title.toLowerCase().includes(q.toLowerCase()));
     return (
       <div className="sa-page">
-        <Link className="sa-link" href="/assistant/brain/knowledge"><ArrowLeft size={12} /> Personal knowledge</Link>
+        <TopbarBack><Link className="sa-link" href="/assistant/brain/knowledge"><ArrowLeft size={12} /> Personal knowledge</Link></TopbarBack>
         <Head title={block} description={`Personal support context · ${list.length} items`} action={<Button onClick={() => setAdd("write")}><Plus size={13} /> Add knowledge</Button>} />
         <div className="sa-toolbar"><SearchInput value={q} onChange={setQ} placeholder="Search this block" /></div>
-        <div className="sa-stack">
+        <FitList className="sa-stack" noun="items">
           {list.map((x) => (
             <div key={x._id} className="sa-item">
               <span className="sp-dot blue" />
@@ -953,7 +941,7 @@ function KnowledgeList({ block, status }: { block?: string; status?: string }) {
             </div>
           ))}
           {!list.length && <Empty title="Nothing in this block yet" description="Add personal knowledge so Kora can adapt to you." />}
-        </div>
+        </FitList>
         <AddKnowledge open={add !== false} mode={add || "write"} onClose={() => setAdd(false)} />
       </div>
     );
@@ -1084,23 +1072,20 @@ function HistoryView() {
               <div className="sa-toolbar">
                 <SearchInput value={q} onChange={setQ} placeholder="Search history" />
                 <Filters value={filter} onChange={setFilter} options={[["all", "All"], ["chat", "Chats"], ["review", "Reviews"], ["result", "Results"], ["action", "Actions"]]} />
-                <button className="sa-chip push">Recent</button>
               </div>
-              {Object.entries(groups).map(([day, list]) => (
-                <div key={day}>
-                  <div className="sa-list-title"><h3>{day}</h3><span>{list.length} events</span></div>
-                  <div className="sa-stack">
-                    {list.map((e) => (
-                      <Link key={e.type + e._id} href={e.href} className="sa-history">
-                        <small>{time(e.at)}</small>
-                        <span className="sp-dot blue" />
-                        <span className="sa-item-main"><b>{e.title}</b><small className="sa-item-sub">{e.subject}</small><small className="sa-faint">{session?.user?.name?.split(" ")[0]} · {e.meta}</small></span>
-                        <em>{({ chat: "Chat", review: "Review", result: "Result", action: "Action", brain: "Brain" } as Record<string, string>)[e.type]}</em>
-                      </Link>
-                    ))}
-                  </div>
-                </div>
-              ))}
+              <FitList className="sa-stack" noun="events">
+                {Object.entries(groups).flatMap(([day, list]) => [
+                  <div key={"day-" + day} className="sa-list-title"><h3>{day}</h3><span>{list.length} events</span></div>,
+                  ...list.map((e) => (
+                    <Link key={e.type + e._id} href={e.href} className="sa-history">
+                      <small>{time(e.at)}</small>
+                      <span className="sp-dot blue" />
+                      <span className="sa-item-main"><b>{e.title}</b><small className="sa-item-sub">{e.subject}</small><small className="sa-faint">{session?.user?.name?.split(" ")[0]} · {e.meta}</small></span>
+                      <em>{({ chat: "Chat", review: "Review", result: "Result", action: "Action", brain: "Brain" } as Record<string, string>)[e.type]}</em>
+                    </Link>
+                  )),
+                ])}
+              </FitList>
               {!events.length && <Empty title="No history" description="Your Kora activity appears here." />}
             </section>
             <aside className="sa-panel">
@@ -1114,12 +1099,12 @@ function HistoryView() {
                 ))}
               </div>
               <h4>High-impact events</h4>
-              <div className="sa-stack">
+              <FitList className="sa-stack" noun="items">
                 {d.highImpact.map((x, i) => (
                   <div key={i} className="sa-mini"><b>{x.title}</b><small>{label(x.status)} · {time(x.at)}</small></div>
                 ))}
                 {!d.highImpact.length && <p className="nv-caption">No high-impact events.</p>}
-              </div>
+              </FitList>
               <div className="sa-mini sa-retention"><b>Retention policy</b><small>{d.retentionDays} days</small></div>
             </aside>
           </div>

@@ -1,4 +1,5 @@
 "use client";
+import { FitList } from "@/components/novya/fit";
 import api from "@/lib/axios";
 import {
   date,
@@ -89,6 +90,7 @@ export function AssetPreview({
           height={400}
           src={url}
           alt={asset.name || "Media asset"}
+          onError={() => setUrl("")}
           style={{ width: "100%", height: "100%", objectFit: "contain" }}
         />
       ) : asset.type === "document" ? (
@@ -183,7 +185,7 @@ export function MediaPage({
         a.canEdit || !["Replace asset", "Edit details"].includes(item.label),
     );
   const grid = (
-    <div className="nv-file-grid">
+    <FitList className="nv-file-grid" noun="assets">
       {rows.map((a) => (
         <div className="nv-file-card" key={a._id}>
           <Link href={`/workspace/media/library/${a._id}`}>
@@ -203,7 +205,7 @@ export function MediaPage({
           <More items={actions(a)} />
         </div>
       ))}
-    </div>
+    </FitList>
   );
   async function doUpload() {
     setUploading(true);
@@ -310,7 +312,7 @@ export function MediaPage({
               active={tab}
               onChange={setTab}
             />
-            <div className="nv-grid">
+            <div className="nv-grid fit-grow nv-asset-detail">
               <div className="nv-stack">
                 <Card
                   title={
@@ -695,7 +697,7 @@ export function MediaPage({
               />
               <Metric label="Library size" value={bytes(used)} />
             </Metrics>
-            <div className="nv-file-grid">
+            <FitList className="nv-file-grid" noun="collections">
               {collections.data?.map((c) => (
                 <div className="nv-file-card" key={c._id}>
                   <Link href={`/workspace/media/collections/${c._id}`}>
@@ -720,7 +722,7 @@ export function MediaPage({
                   />
                 </div>
               ))}
-            </div>
+            </FitList>
             {!collections.data?.length && (
               <Card>
                 <Empty
@@ -759,7 +761,7 @@ export function MediaPage({
                 detail="Approved support materials"
               />
             </Metrics>
-            <div className="nv-file-grid">
+            <FitList className="nv-file-grid" noun="brand kits">
               {kits.data?.map((k) => (
                 <Link
                   className="nv-file-card"
@@ -779,7 +781,7 @@ export function MediaPage({
                   </div>
                 </Link>
               ))}
-            </div>
+            </FitList>
             {!kits.data?.length && (
               <Card>
                 <Empty

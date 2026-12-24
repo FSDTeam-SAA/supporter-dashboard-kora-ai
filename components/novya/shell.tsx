@@ -12,7 +12,7 @@ import { useState, type ReactNode } from "react";
 import { Brand } from "./brand";
 import { KoraProvider } from "./kora";
 import { accountMenu, areaFor, leadNav, mainNav, titleFor, type NavItem } from "./nav";
-import { Avatar, Badge, Button, Empty, Modal, SearchBox } from "./ui";
+import { Avatar, Badge, Button, Empty, HeaderTitleContext, Modal, SearchBox } from "./ui";
 
 type SearchHit = { _id: string; kind: string; title: string; subtitle?: string; href: string };
 type Notice = { _id: string; title?: string; message?: string; createdAt?: string; isRead?: boolean; link?: string };
@@ -126,7 +126,12 @@ export function SupportShell({ children }: { children: ReactNode }) {
             <button className="nv-mobile-toggle nv-icon-button" aria-label="Open navigation" onClick={() => setMobile(true)}>
               <Menu size={18} />
             </button>
-            <strong>{title}</strong>
+            <div className="nv-header-title">
+              <span id="nv-back-slot" className="nv-back-slot" />
+              <strong>{title}</strong>
+              <span id="nv-crumb-slot" className="nv-crumb-slot" />
+            </div>
+            <div id="nv-topbar-actions" className="nv-topbar-actions" />
             <div className="nv-header-actions">
               <button className="nv-icon-button" aria-label="Search" onClick={() => setSearch(true)}>
                 <Search size={17} />
@@ -178,7 +183,7 @@ export function SupportShell({ children }: { children: ReactNode }) {
             {pathname.startsWith("/team") && !ctx.isPending && !isLead ? (
               <Empty title="Team Lead access required" description="This view is available to your Support Team Lead." />
             ) : (
-              children
+              <HeaderTitleContext.Provider value={title}>{children}</HeaderTitleContext.Provider>
             )}
           </main>
         </div>

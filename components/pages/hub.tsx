@@ -1,4 +1,5 @@
 "use client";
+import { FitList, RowStrip, TopbarBack, useTopbarHeading } from "@/components/novya/fit";
 // Workspace overview (p49) + Support Hub (p50–p65): Cases, Users/User Record, Escalations, Diagnostics, Quality & SLA.
 import { AssistantPage } from "@/components/pages/assistant";
 import { useKora } from "@/components/novya/kora";
@@ -20,6 +21,8 @@ const nameOf = (p: Person) => (p && typeof p === "object" ? S(p.name) : "");
 const initials = (n: string) => n.split(" ").map((x) => x[0]).join("").slice(0, 2).toUpperCase();
 
 function Head({ eyebrow, title, description, actions, crumb }: { eyebrow?: string; title: ReactNode; description: string; actions?: ReactNode; crumb?: ReactNode }) {
+  const moved = useTopbarHeading({ title, actions, backNode: crumb });
+  if (moved) return moved;
   return (
     <div className="sa-head">
       <div>{crumb}{eyebrow && <div className="sh-eyebrow">{eyebrow}</div>}<h1>{title}</h1><p>{description}</p></div>
@@ -41,7 +44,7 @@ export function WorkspaceOverview() {
   const h = useSupport<HubOverview>("/hub/overview");
   const learn = useSupport<Doc>("/brain/summary");
   const d = h.data;
-  const attention = [...asArray<Doc>(d?.flow?.escalated), ...asArray<Doc>(d?.flow?.waiting)].slice(0, 4);
+  const attention = [...asArray<Doc>(d?.flow?.escalated), ...asArray<Doc>(d?.flow?.waiting)];
   return (
     <div className="sa-page">
       <Head eyebrow="Support operations" title="Workspace" description="Cases, diagnostics and shared support work. Guides and training live in Learn." actions={<span className="sw-tag">Support Workspace</span>} />
@@ -65,21 +68,21 @@ export function WorkspaceOverview() {
               </section>
               <section className="sa-panel">
                 <div className="sw-row-between"><h3 className="sw-h3">Needs attention</h3><span className="sw-tag">{attention.length} items</span></div>
-                <div className="sw-tasks">
+                <FitList className="sw-tasks" noun="items">
                   {attention.map((c) => (
                     <Link key={S(c._id)} href={`/workspace/support/cases/${c._id}`} className="sh-attn"><small className="amber">{S(c.priority) === "urgent" ? "SLA" : "Support"}</small><span><b>{S(c.title)}</b><small>{S(c.subjectName)} · {label(S(c.status))}</small></span><em>Open case →</em></Link>
                   ))}
                   {!attention.length && <p className="nv-caption">Nothing needs attention.</p>}
-                </div>
+                </FitList>
               </section>
             </div>
             <section className="sa-panel">
               <h3 className="sw-h3">Workspace tools</h3><p className="sw-sub">Open support tools, evidence and shared documents.</p>
-              <div className="sh-tools">
+              <RowStrip className="sh-tools" minWidth={190} noun="tools">
                 {[["Support Hub", "Cases, diagnostics and escalations", `${d.stats.active} active cases`, "/workspace/support"], ["Customer Lookup", "Scoped records and customer context", "Search users", "/workspace/support/users"], ["Diagnostics", "Provider checks and sync jobs", "Safe checks", "/workspace/support/diagnostics"], ["Learn", "Courses, guides and runbooks", "Required learning", "/learn"], ["Office", "Docs, sheets and presentations", "Recent files", "/workspace/office"], ["Media", "Screenshots and shared evidence", "Recent files", "/workspace/media"]].map(([t, s, m, href]) => (
                   <Link key={S(t)} href={S(href)} className="sh-tool"><span className="sh-plus"><Plus size={14} /></span><b>{S(t)}</b><small>{S(s)}</small><em>{S(m)}</em><small>Open →</small></Link>
                 ))}
-              </div>
+              </RowStrip>
             </section>
           </>
         )}
@@ -106,9 +109,9 @@ function HubOverviewPage() {
                 {cols.map(([k, l]) => (
                   <div key={k} className="sh-col">
                     <div className="sh-col-head"><span>{l}</span><small>{asArray(d.flow[k]).length}</small></div>
-                    {asArray<Doc>(d.flow[k]).slice(0, 3).map((c) => (
+                    <FitList className="sh-col-list" noun="cases">{asArray<Doc>(d.flow[k]).map((c) => (
                       <Link key={S(c._id)} href={`/workspace/support/cases/${c._id}`} className="sh-flow-card"><b><span className="sp-dot blue" /> {S(c.title)}</b><small>{S(c.subjectName)}</small><em>{label(S(c.priority))} <ChevronRight size={11} /></em></Link>
-                    ))}
+                    ))}</FitList>
                   </div>
                 ))}
               </div>
@@ -120,10 +123,10 @@ function HubOverviewPage() {
               </section>
               <section className="sa-panel">
                 <h3 className="sw-h3">Kora investigation watch</h3><p className="sw-sub">Patterns and evidence from your active cases</p>
-                <div className="sw-tasks">
+                <FitList className="sw-tasks" noun="investigations">
                   {asArray<Doc>(d.koraWatch).map((i) => <Link key={S(i._id)} href={`/assistant/investigations/${i._id}`} className="sh-attn"><span className="sp-dot amber" /><span><b>{S(i.title)}</b><small>{S(i.summary).slice(0, 70)}</small></span><em>Continue →</em></Link>)}
                   {!asArray(d.koraWatch).length && <p className="nv-caption">No open investigations.</p>}
-                </div>
+                </FitList>
               </section>
             </div>
           </>
@@ -150,7 +153,7 @@ function CasesPage() {
         <Button onClick={() => setCreate(true)}><Plus size={12} /> New case</Button>
       </>} />
       <DataState pending={cases.isPending} error={cases.error} retry={() => cases.refetch()}>
-        <div className="sw-queue-grid">
+        <FitList className="sw-queue-grid" noun="cases">
           {asArray<Case>(cases.data).map((c) => {
             const conv = asArray<Doc>(c.conversation_ids)[0];
             return (
@@ -163,7 +166,7 @@ function CasesPage() {
             );
           })}
           {!asArray(cases.data).length && <Empty title="No open cases" description="Cases you own or your team owns appear here." />}
-        </div>
+        </FitList>
       </DataState>
       <Modal open={create} onClose={() => setCreate(false)} title="New case" description="Create one canonical case for a material customer issue.">
         <form onSubmit={async (e) => { e.preventDefault(); const f = new FormData(e.currentTarget); const c = await m.mutateAsync({ path: "/cases", body: Object.fromEntries(f) }); setCreate(false); router.push(`/workspace/support/cases/${c._id}`); }}>
@@ -284,7 +287,7 @@ function UsersPage() {
         <DataState pending={u.isPending} error={u.error} retry={() => u.refetch()}>
           <div className="sl-table">
             <div className="sl-thead sh-users"><span>User</span><span>Status</span><span>Organization</span><span>Account type</span><span>Verification</span><span /></div>
-            {asArray<UserRow>(u.data?.items).map((x) => (
+            <FitList noun="items">{asArray<UserRow>(u.data?.items).map((x) => (
               <Link key={x._id} href={`/workspace/support/users/${x._id}`} className="sl-trow sh-users">
                 <span className="sh-user"><span className="sw-avatar small">{initials(x.name)}</span><span><b>{x.name}</b><small>{x.email}</small></span></span>
                 <span><span className={`sw-pill ${x.status === "active" ? "green" : "amber"}`}>{label(x.status)}</span></span>
@@ -293,7 +296,7 @@ function UsersPage() {
                 <span>{x.verification}</span>
                 <span><ArrowUpRight size={12} /></span>
               </Link>
-            ))}
+            ))}</FitList>
             {!asArray(u.data?.items).length && <Empty title="No users found" description="Try a full email or user ID." />}
           </div>
         </DataState>
@@ -319,7 +322,7 @@ function UserRecordPage({ id, tab }: { id: string; tab: string }) {
     <DataState pending={u.isPending} error={u.error} retry={() => u.refetch()}>
       {d && (
         <div className="sa-page">
-          <Link href="/workspace/support/users" className="sl-back"><ArrowLeft size={12} /> Back to Users</Link>
+          <TopbarBack><Link href="/workspace/support/users" className="sl-back"><ArrowLeft size={12} /> Back to Users</Link></TopbarBack>
           <div className="sa-head"><div className="sh-record"><span className="sw-avatar big">{initials(d.name)}</span><div><h1>{d.name} <span className={`sw-pill ${d.status === "active" ? "green" : "amber"}`}>{label(d.status)}</span></h1><p>System user · {d.code} · Created {date(d.createdAt)}</p></div></div></div>
           <div className="sl-seg">{tabs.map(([k, l]) => <Link key={k} href={`/workspace/support/users/${id}${k === "overview" ? "" : `?tab=${k}`}`} className={tab === k ? "on" : ""}>{l}</Link>)}</div>
           {tab === "overview" && (
@@ -364,7 +367,7 @@ function UserRecordPage({ id, tab }: { id: string; tab: string }) {
             <div className="sa-split">
               <section className="sa-panel"><h3 className="sw-h3">Activity console</h3><p className="sw-sub">Read-only, authorized events for this user</p>
                 <div className="sl-table"><div className="sl-thead sh-act"><span>Time</span><span>Event</span><span>Context</span><span>Status</span></div>
-                  {d.activity.map((a, i) => <div key={i} className="sl-trow sh-act"><span>{time(a.at)}</span><span>{a.event}</span><span>{a.actor}</span><span className="green">{label(a.category)}</span></div>)}
+                  <FitList noun="events">{d.activity.map((a, i) => <div key={i} className="sl-trow sh-act"><span>{time(a.at)}</span><span>{a.event}</span><span>{a.actor}</span><span className="green">{label(a.category)}</span></div>)}</FitList>
                   {!d.activity.length && <Empty title="No events" description="No authorized events in the retained range." />}
                 </div>
               </section>
@@ -395,9 +398,9 @@ function EscalationsPage() {
         <DataState pending={e.isPending} error={e.error} retry={() => e.refetch()}>
           <div className="sl-table">
             <div className="sl-thead sh-esc"><span>Case</span><span>Target</span><span>Owner</span><span>State</span><span>Due</span></div>
-            {list.map((x) => (
+            <FitList noun="items">{list.map((x) => (
               <Link key={x._id} href={`/workspace/support/escalations/${x._id}`} className="sl-trow sh-esc"><span><b>{x.title}</b><small>{x.esc_code}</small></span><span>{label(x.targetTeam)}</span><span>{nameOf(x.supportOwner_id)}</span><span className={x.state === "decided" ? "green" : "amber"}>{label(x.state)}</span><span>{x.decisionDueAt ? time(x.decisionDueAt) : "—"}</span></Link>
-            ))}
+            ))}</FitList>
             {!list.length && <Empty title="No escalations" description="Escalate a case with evidence from the case workspace." />}
           </div>
         </DataState>
@@ -452,7 +455,7 @@ function DiagnosticsPage() {
       </section>
       <section className="sa-panel"><div className="sw-row-between"><h3 className="sw-h3">Recent diagnostics</h3><span className="sw-sub">{asArray(d.data?.runs).length} runs</span></div>
         <DataState pending={d.isPending} error={d.error} retry={() => d.refetch()}>
-          <div className="sh-runs">{asArray<Diag>(d.data?.runs).map((r) => <Link key={r._id} href={`/workspace/support/diagnostics/${r._id}`} className="sh-run"><b>{r.code} · {S(r.target) || r.check}</b><small>{r.check}</small><span className={`sw-pill ${r.status === "passed" ? "green" : "amber"}`}>{label(r.status)}</span><small>{S(r.result).slice(0, 80)}</small></Link>)}{!asArray(d.data?.runs).length && <Empty title="No diagnostics yet" description="Run a safe check above." />}</div>
+          <FitList className="sh-runs" noun="runs">{asArray<Diag>(d.data?.runs).map((r) => <Link key={r._id} href={`/workspace/support/diagnostics/${r._id}`} className="sh-run"><b>{r.code} · {S(r.target) || r.check}</b><small>{r.check}</small><span className={`sw-pill ${r.status === "passed" ? "green" : "amber"}`}>{label(r.status)}</span><small>{S(r.result).slice(0, 80)}</small></Link>)}{!asArray(d.data?.runs).length && <Empty title="No diagnostics yet" description="Run a safe check above." />}</FitList>
         </DataState>
       </section>
       <Modal open={Boolean(run)} onClose={() => setRun(null)} title="Run diagnostic" description="Read-only. Kora reports evidence, result, confidence and next step.">
@@ -498,9 +501,9 @@ function QualityPage() {
           <>
             <Strip items={[["First response", `${d.stats.firstResponse}%`, "Within SLA"], ["Resolution SLA", `${d.stats.resolution}%`, "Cases at risk tracked"], ["Quality score", d.stats.qualityScore != null ? `${d.stats.qualityScore} / 100` : "—", "Reviewed cases"], ["CSAT", `${d.stats.csat} / 5`, "Last 30 days"]]} />
             <section className="sa-panel"><h3 className="sw-h3">Review queue</h3>
-              <div className="sh-flow">{(["review", "acknowledged", "coaching"] as const).map((k) => (
+              <div className="sh-flow three">{(["review", "acknowledged", "coaching"] as const).map((k) => (
                 <div key={k} className="sh-col"><div className="sh-col-head"><span>{label(k)}</span><small>{asArray<Doc>(d.reviews).filter((r) => (k === "review" ? !r.acknowledgedAt : k === "acknowledged" ? r.acknowledgedAt : Number(r.total) < 80)).length}</small></div>
-                  {asArray<Doc>(d.reviews).filter((r) => (k === "review" ? !r.acknowledgedAt : k === "acknowledged" ? r.acknowledgedAt : Number(r.total) < 80)).slice(0, 3).map((r) => <Link key={S(r._id)} href={`/workspace/support/quality/${r._id}`} className="sh-flow-card"><b>{S((r.conversation_id as Doc)?.subject || "Review")}</b><small>{nameOf(r.agent_id as Person)} · {S(r.total)}/100</small></Link>)}
+                  <FitList className="sh-col-list" noun="reviews">{asArray<Doc>(d.reviews).filter((r) => (k === "review" ? !r.acknowledgedAt : k === "acknowledged" ? r.acknowledgedAt : Number(r.total) < 80)).map((r) => <Link key={S(r._id)} href={`/workspace/support/quality/${r._id}`} className="sh-flow-card"><b>{S((r.conversation_id as Doc)?.subject || "Review")}</b><small>{nameOf(r.agent_id as Person)} · {S(r.total)}/100</small></Link>)}</FitList>
                 </div>
               ))}</div>
               {!asArray(d.reviews).length && <p className="nv-caption">No quality reviews yet.</p>}
@@ -510,7 +513,7 @@ function QualityPage() {
                 <svg viewBox="0 0 400 90" className="sh-spark" preserveAspectRatio="none"><polyline fill="none" stroke="#c9d3ff" strokeWidth="2" points={d.trend.map((v, i) => `${(i / (d.trend.length - 1)) * 400},${90 - (v - 75) * 5}`).join(" ")} /></svg>
               </section>
               <section className="sa-panel"><h3 className="sw-h3">SLA risk watch</h3><p className="sw-sub">Cases requiring first response or resolution</p>
-                <div className="sw-tasks">{asArray<Doc>(d.slaWatch).map((c) => <Link key={S(c._id)} href={`/workspace/support/cases/${c._id}`} className="sh-attn"><span className="sp-dot amber" /><span><b>{S(c.title)}</b><small>{S(c.subjectName)} · due {time(S((c.sla as Doc)?.resolutionDueAt))}</small></span><em>Open case →</em></Link>)}</div>
+                <FitList className="sw-tasks" noun="cases">{asArray<Doc>(d.slaWatch).map((c) => <Link key={S(c._id)} href={`/workspace/support/cases/${c._id}`} className="sh-attn"><span className="sp-dot amber" /><span><b>{S(c.title)}</b><small>{S(c.subjectName)} · due {time(S((c.sla as Doc)?.resolutionDueAt))}</small></span><em>Open case →</em></Link>)}</FitList>
               </section>
             </div>
           </>
