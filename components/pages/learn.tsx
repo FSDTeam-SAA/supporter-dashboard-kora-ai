@@ -365,8 +365,9 @@ function CoursesView() {
         {(f === "All" || f === "Required") && section("Required for you", required, <span className="sl-sub amber">{required.filter((c) => isSoon(byCourse.get(c._id)?.dueAt)).length} course due soon</span>)}
         {(f === "All" || f === "In progress") && section("Continue learning", continuing)}
         {f === "All" && section("Recommended", recommended)}
-        {f === "Completed" && section("Completed", completed)}
-        {!all.length && <Empty title="No courses published" description="Courses for your role appear here once published." />}
+        {(f === "All" || f === "Completed") && section("Completed", completed)}
+        {!all.length && <Empty title={q ? "No matching courses" : "No courses published"} description={q ? "Try another search." : "Courses for your role appear here once published."} />}
+        {all.length > 0 && f !== "All" && !({ Required: required, "In progress": continuing, Completed: completed } as Record<string, Course[]>)[f]?.length && <Empty title={`Nothing ${f.toLowerCase()}`} description="Choose another filter to see your courses." />}
       </DataState>
     </div>
   );
@@ -659,7 +660,9 @@ function ProgressView() {
   const required = list.filter((a) => a.required && a.state !== "completed");
   const overall = list.length ? Math.round(list.reduce((n, a) => n + pct(a), 0) / list.length) : 0;
   const learned = list.reduce((n, a) => n + a.completedLessons.length * MIN_PER_LESSON, 0);
-  const skills: [string, number][] = [["Product knowledge", 82], ["De-escalation", 74], ["Compliance", 68], ["Case handover", 61]];
+  const groups: Record<string, number[]> = {};
+  list.forEach((a) => (groups[category(a.course_id)] ??= []).push(pct(a)));
+  const skills: [string, number][] = Object.entries(groups).map(([name, v]) => [name, Math.round(v.reduce((n, x) => n + x, 0) / v.length)]);
   const courseTitle = (key: string) => asArray<Course>(courses.data).find((c) => c.courseKey === key)?.title || label(key.replace(/^support-/, ""));
   return (
     <div className="sl-page">
@@ -687,8 +690,9 @@ function ProgressView() {
           <h3>Skill development</h3>
           <div className="sl-list">
             {skills.map(([s, v]) => (
-              <div key={s} className="sl-skill"><div><span>{s}</span><em>{v}%</em></div><Bar value={v} tone={s === "Compliance" || s === "Case handover" ? "green" : ""} /></div>
+              <div key={s} className="sl-skill"><div><span>{s}</span><em>{v}%</em></div><Bar value={v} tone={s === "Compliance" ? "green" : ""} /></div>
             ))}
+            {!skills.length && <p className="nv-caption">No learning assigned yet.</p>}
           </div>
         </section>
         <section className="sl-card">

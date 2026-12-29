@@ -1,7 +1,7 @@
 "use client";
 import { FitList } from "@/components/novya/fit";
 import api from "@/lib/axios";
-import {
+import { salesPath,
   date,
   label,
   useSales,
@@ -65,7 +65,7 @@ export function AssetPreview({
     let active = true,
       objectUrl = "";
     api
-      .get(`/sales-experience/assets/${asset._id}/content`, {
+      .get(salesPath(`/assets/${asset._id}/content`), {
         responseType: "blob",
       })
       .then((r) => {

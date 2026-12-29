@@ -74,6 +74,7 @@ const errors: Record<string, string> = {
   account_blocked: "This account is blocked. Contact your administrator.",
   missing_credentials: "Enter your work email and password.",
   invalid_credentials: "Could not sign in. Check your credentials.",
+  rate_limited: "Too many sign-in attempts. Wait 15 minutes, then try again.",
   session_required: "Sign in to continue.",
   session_expired: "Your session expired. Sign in again.",
   auth_service_unavailable: "The sign-in service is unavailable. Please try again.",

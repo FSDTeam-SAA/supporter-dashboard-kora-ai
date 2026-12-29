@@ -9,7 +9,7 @@ import {
   AlignCenter,
   AlignRight,
 } from "lucide-react";
-import {
+import { salesPath,
   date,
   errorMessage,
   label,
@@ -60,7 +60,7 @@ const kinds: Record<string, string> = {
 };
 export async function downloadFile(path: string, name: string) {
   try {
-    const r = await api.get(`/sales-experience${path}`, {
+    const r = await api.get(salesPath(path), {
       responseType: "blob",
     });
     const url = URL.createObjectURL(r.data);

@@ -513,7 +513,7 @@ function WorkflowRun({ keyName }: { keyName: string }) {
               <h3 className="sw-h3">{steps[step] === "Context" ? "Customer context" : steps[step]}</h3>
               <p className="sw-sub">Kora checks available context; sensitive data stays masked.</p>
               {(step === 0 ? fields.slice(0, 2) : fields.slice(2)).map(([k, l, t]) => <Field key={k} label={l} name={k} type={t} defaultValue={input[k]} required={step === 0} />)}
-              <div className="nv-modal-footer"><span className="sw-sub">Step {step + 1} of 3 · Draft saved automatically</span><Button type="submit" primary>Continue</Button></div>
+              <div className="nv-modal-footer"><span className="sw-sub">Step {step + 1} of 3</span><Button type="submit" primary>Continue</Button></div>
             </form>
           ) : (
             <>

@@ -48,6 +48,8 @@ export function restoreQueries(client: QueryClient, user?: string) {
   }
   try {
     hydrate(client, saved.state);
+    // Show the saved rows at once, but always refetch: a reload must not hide newer changes.
+    void client.invalidateQueries();
     return true;
   } catch {
     clearSavedQueries();

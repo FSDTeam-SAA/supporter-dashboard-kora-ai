@@ -40,3 +40,5 @@
 .nv-modal>form:not(:has(.nv-form-grid)){display:flex;flex-direction:column;gap:14px;margin-top:18px}
 .nv-modal>form:not(:has(.nv-form-grid))>:is(button,.nv-button):last-child{align-self:flex-end;margin-top:6px}
 .nv-modal>p[id]+:not(form){margin-top:14px}
+/* Tailwind also sets `translate` on dialogs; without this the modal is shifted twice. */
+[role="dialog"].nv-modal{translate:none!important}

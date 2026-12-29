@@ -73,6 +73,12 @@ const isExpiredJwt = (token: string) => {
 };
 
 api.interceptors.request.use(async (config) => {
+  // The instance default is JSON; axios would turn a FormData body into JSON and drop
+  // its files. Let the browser set multipart/form-data (with boundary) instead.
+  if (typeof FormData !== "undefined" && config.data instanceof FormData) {
+    config.headers.delete("Content-Type");
+  }
+
   if (isPublicApiRequest(config.url)) {
     return config;
   }

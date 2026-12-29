@@ -53,6 +53,7 @@ export const { handlers, auth, signIn, signOut } = NextAuth({
             body: JSON.stringify({ email, password, mfaCode: credentials?.mfaCode || undefined }),
           });
           const data = await res.json().catch(() => null);
+          if (res.status === 429) throw new DashboardCredentialsError("rate_limited");
           if (!res.ok || !data?.success || !data?.data)
             throw new DashboardCredentialsError(mapAuthErrorCode(data?.message));
 

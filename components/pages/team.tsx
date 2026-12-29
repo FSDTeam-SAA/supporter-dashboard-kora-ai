@@ -123,8 +123,10 @@ function TeamPreferences() {
 
 /* ---------------- Tasks (p100–p103) ---------------- */
 type Week = { from: string; members: { user_id: string; name: string; title: string; days: { date: string; total: number; open: number; overdue: number; done: number }[] }[] };
+// The week starts at the viewer's own midnight, so day cells and day pages agree.
+const thisMonday = () => { const d = new Date(); d.setHours(0, 0, 0, 0); d.setDate(d.getDate() - ((d.getDay() + 6) % 7)); return d.toISOString(); };
 function TeamTasks() {
-  const [from, setFrom] = useState<string>("");
+  const [from, setFrom] = useState<string>(thisMonday);
   const w = useSupport<Week>(`/tasks/week${from ? `?from=${encodeURIComponent(from)}` : ""}`);
   const t = useSupport<{ stats: { open: number; dueToday: number; overdue: number; completed: number } }>("/tasks?view=all&team=true");
   const start = w.data ? new Date(w.data.from) : null;
@@ -136,7 +138,7 @@ function TeamTasks() {
         {[["Open", t.data?.stats.open, "Across your team"], ["Due today", t.data?.stats.dueToday, "Need attention"], ["Overdue", t.data?.stats.overdue, "People need support"], ["Completion", t.data ? `${Math.round(((t.data.stats.completed || 0) / Math.max(1, (t.data.stats.open || 0) + (t.data.stats.completed || 0))) * 100)}%` : "–", "Last 7 days"]].map(([l, n, s]) => <div key={S(l)} className="sa-stat"><small className="sw-cap">{S(l)}</small><b>{S(n ?? "–")}</b><span>{S(s)}</span></div>)}
       </div>
       <section className="sa-panel">
-        <div className="sa-toolbar"><button className="sa-chip" onClick={() => shift(-7)}><ChevronLeft size={12} /></button><span className="sw-tag">{start ? `${date(start)} – ${date(new Date(start.getTime() + 6 * 86400000))}` : "This week"}</span><button className="sa-chip" onClick={() => shift(7)}><ChevronRight size={12} /></button><button className="sa-chip" onClick={() => setFrom("")}>Today</button><Link className="sa-chip on" href="/team/tasks/new">+ Assign task</Link></div>
+        <div className="sa-toolbar"><button className="sa-chip" onClick={() => shift(-7)}><ChevronLeft size={12} /></button><span className="sw-tag">{start ? `${date(start)} – ${date(new Date(start.getTime() + 6 * 86400000))}` : "This week"}</span><button className="sa-chip" onClick={() => shift(7)}><ChevronRight size={12} /></button><button className="sa-chip" onClick={() => setFrom(thisMonday())}>Today</button><Link className="sa-chip on" href="/team/tasks/new">+ Assign task</Link></div>
         <DataState pending={w.isPending} error={w.error} retry={() => w.refetch()}>
           <div className="st-week">
             <div className="st-week-head"><span>Team member</span>{Array.from({ length: 7 }, (_, i) => <span key={i}>{start ? new Date(start.getTime() + i * 86400000).toLocaleDateString("en-US", { weekday: "short", day: "numeric" }) : ""}</span>)}</div>
@@ -144,7 +146,7 @@ function TeamTasks() {
               <div key={m.user_id} className="st-week-row">
                 <span className="sh-user"><span className="sw-avatar small">{initials(m.name)}</span><span><b>{m.name}</b><small>{m.title}</small></span></span>
                 {m.days.map((d, i) => (
-                  <Link key={i} href={`/team/tasks/day/${m.user_id}/${new Date(d.date).toISOString().slice(0, 10)}`} className={`st-cell ${d.overdue ? "risk" : ""}`}><b>{d.total}</b><small>{d.total ? (d.overdue ? "Overdue" : d.open ? "In progress" : "Done") : "No tasks"}</small></Link>
+                  <Link key={i} href={`/team/tasks/day/${m.user_id}/${new Date(d.date).toLocaleDateString("en-CA")}`} className={`st-cell ${d.overdue ? "risk" : ""}`}><b>{d.total}</b><small>{d.total ? (d.overdue ? "Overdue" : d.open ? "Open" : "Done") : "No tasks"}</small></Link>
                 ))}
               </div>
             ))}</FitList>
@@ -157,11 +159,12 @@ function TeamTasks() {
 function DayDetail({ member, day }: { member: string; day: string }) {
   const members = useSupport<Member[]>("/team/members");
   const ctx = useSupport<{ name: string; memberId: string }>("/context");
-  const t = useSupport<{ items: Doc[] }>(`/tasks?team=true&view=all&member=${member}&date=${day}`);
+  const t = useSupport<{ items: Doc[] }>(`/tasks?team=true&view=all&member=${member}`);
   const m = useSupportMutation();
   const kora = useKora();
   const who = asArray<Member>(members.data).find((x) => x.user_id === member)?.name || ctx.data?.name || "Team member";
-  const items = asArray<Doc>(t.data?.items);
+  // The same day boundaries as the team grid: the viewer's own calendar day.
+  const items = asArray<Doc>(t.data?.items).filter((x) => x.dueDate && new Date(S(x.dueDate)).toLocaleDateString("en-CA") === day);
   const open = items.filter((x) => x.status !== "done");
   return (
     <div className="sa-page">
